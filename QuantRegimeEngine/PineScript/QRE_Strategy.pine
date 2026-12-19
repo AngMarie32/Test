@@ -1,0 +1,255 @@
+// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+// ════════════════════════════════════════════════════════════════════════════
+//  QUANT REGIME ENGINE [QRE] — STRATEGY
+//  Regime-switching quant strategy:
+//    • Kalman filter fair value (level + slope)
+//    • Variance-ratio Hurst regime filter
+//    • TREND regime  → time-series momentum entries, Kalman/ATR-chandelier exits
+//    • MEAN-REVERT   → OU z-score entries, exit at mean / half-life time stop
+//    • Sizing: fixed, risk-%, volatility target, or min(risk, vol target)
+//  Notes: margin_long/short = 25 allows futures & up to 4x notional; raise to 100
+//         for cash-equity accounts with no leverage.
+// ════════════════════════════════════════════════════════════════════════════
+strategy("Quant Regime Engine Strategy [QRE]", shorttitle = "QRE-S", overlay = true,
+     initial_capital = 100000, currency = currency.USD, pyramiding = 0,
+     default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.percent, commission_value = 0.02, slippage = 2,
+     margin_long = 25, margin_short = 25, calc_on_order_fills = false, process_orders_on_close = false,
+     max_labels_count = 500)
+
+// ─────────────────────────────── INPUTS: MODEL ───────────────────────────────
+grpK   = "Kalman Filter (Fair Value)"
+kQ     = input.float(0.01,   "Level process noise (× ATR²)", minval = 0.00001, step = 0.005,  group = grpK)
+kQv    = input.float(0.0005, "Slope process noise (× ATR²)", minval = 0.000001, step = 0.0001, group = grpK)
+kR     = input.float(1.0,    "Measurement noise (× ATR²)",   minval = 0.0001, step = 0.1,     group = grpK)
+atrLen = input.int(14,       "ATR length",                   minval = 1,                       group = grpK)
+
+grpR    = "Regime (Variance Ratio → Hurst)"
+vrK     = input.int(10,     "Aggregation horizon k (bars)", minval = 2,   group = grpR)
+vrLen   = input.int(100,    "Estimation window",            minval = 30,  group = grpR)
+hSmooth = input.int(10,     "Hurst smoothing (EMA)",        minval = 1,   group = grpR)
+hTrend  = input.float(0.55, "Trend regime when H >",        minval = 0.5, maxval = 1.0, step = 0.01, group = grpR)
+hMR     = input.float(0.45, "Mean-revert regime when H <",  minval = 0.0, maxval = 0.5, step = 0.01, group = grpR)
+
+grpM     = "Time-Series Momentum"
+momLen   = input.int(60,    "Momentum lookback (bars)",   minval = 2,  group = grpM)
+volLen   = input.int(60,    "Volatility lookback (bars)", minval = 5,  group = grpM)
+momEntry = input.float(1.0, "Entry threshold (t-stat)",   minval = 0.0, step = 0.1, group = grpM)
+
+grpZ   = "Mean Reversion (Ornstein-Uhlenbeck)"
+zLen   = input.int(50,     "Z-score window",              minval = 10,  group = grpZ)
+zEntry = input.float(2.0,  "Entry |z| >",                 minval = 0.5, step = 0.1, group = grpZ)
+zExit  = input.float(0.0,  "Exit when z crosses",         step = 0.1,   group = grpZ, tooltip = "0 = exit at the mean. Longs exit when z ≥ +value, shorts when z ≤ −value")
+hlLen  = input.int(100,    "Half-life estimation window", minval = 20,  group = grpZ)
+hlMin  = input.float(2.0,  "Min valid half-life (bars)",  minval = 0.5, group = grpZ)
+hlMax  = input.float(60.0, "Max valid half-life (bars)",  minval = 1.0, group = grpZ)
+
+grpV      = "Volatility Targeting"
+targetVol = input.float(15.0, "Target annual volatility %", minval = 1.0, step = 1.0, group = grpV)
+maxLev    = input.float(2.0,  "Max leverage",               minval = 0.1, step = 0.1, group = grpV)
+sessHours = input.float(6.5,  "Session hours/day (intraday annualisation)", minval = 1.0, maxval = 24.0, step = 0.5, group = grpV, tooltip = "6.5 for US stocks, 23 for CME futures")
+
+// ─────────────────────────────── INPUTS: EXECUTION ───────────────────────────────
+grpE        = "Execution & Risk"
+allowLong   = input.bool(true,  "Allow longs",                 group = grpE)
+allowShort  = input.bool(true,  "Allow shorts",                group = grpE)
+useTrend    = input.bool(true,  "Trade TREND regime",          group = grpE)
+useMR       = input.bool(true,  "Trade MEAN-REVERT regime",    group = grpE)
+sizingMode  = input.string("Min(Risk, VolTarget)", "Position sizing", options = ["Fixed", "Risk %", "Vol Target", "Min(Risk, VolTarget)"], group = grpE)
+fixedQty    = input.float(1.0,  "Fixed quantity",              minval = 0.0001, group = grpE)
+riskPct     = input.float(1.0,  "Risk per trade % of equity",  minval = 0.05, maxval = 10.0, step = 0.05, group = grpE)
+maxQty      = input.float(1000000, "Max quantity",             minval = 1, group = grpE)
+trendStopX  = input.float(2.5,  "Trend initial stop (× ATR)",  minval = 0.1, step = 0.1, group = grpE)
+trendTrailX = input.float(3.0,  "Trend chandelier trail (× ATR)", minval = 0.1, step = 0.1, group = grpE)
+mrStopX     = input.float(2.0,  "MR hard stop (× ATR)",        minval = 0.1, step = 0.1, group = grpE)
+hlTimeMult  = input.float(3.0,  "MR time stop (× half-life)",  minval = 0.5, step = 0.5, group = grpE)
+maxHoldMR   = input.int(100,    "MR max holding bars",         minval = 1, group = grpE)
+
+grpT      = "Backtest Window"
+startTime = input.time(timestamp("2010-01-01T00:00:00"), "Start", group = grpT)
+endTime   = input.time(timestamp("2099-12-31T00:00:00"), "End",   group = grpT)
+
+grpD        = "Display"
+showBands   = input.bool(true, "Show z-score bands",      group = grpD)
+showBg      = input.bool(true, "Shade regime background", group = grpD)
+showStops   = input.bool(true, "Show active stop",        group = grpD)
+colUp       = input.color(color.new(#00bcd4, 0),  "Fair value rising",     group = grpD)
+colDn       = input.color(color.new(#ff5252, 0),  "Fair value falling",    group = grpD)
+colTrendBg  = input.color(color.new(#2962ff, 90), "Trend regime bg",       group = grpD)
+colMRBg     = input.color(color.new(#9c27b0, 90), "Mean-revert regime bg", group = grpD)
+
+// ─────────────────────────────── VOLATILITY / NOISE SCALE ───────────────────────────────
+atrV  = nz(ta.atr(atrLen), ta.tr(true))
+noise = math.max(atrV * atrV, 1e-12)
+
+// ─────────────────────────────── 1. KALMAN FILTER (level + slope) ───────────────────────────────
+var float kLvl = na
+var float kSlp = 0.0
+var float pA   = 1.0
+var float pB   = 0.0
+var float pD   = 1.0
+
+if na(kLvl)
+    kLvl := close
+    kSlp := 0.0
+    pA   := kR * noise
+    pB   := 0.0
+    pD   := kQv * noise
+else
+    float lvlP  = kLvl + kSlp
+    float slpP  = kSlp
+    float aP    = pA + 2.0 * pB + pD + kQ * noise
+    float bP    = pB + pD
+    float dP    = pD + kQv * noise
+    float innov = close - lvlP
+    float S     = aP + kR * noise
+    float k1    = aP / S
+    float k2    = bP / S
+    kLvl := lvlP + k1 * innov
+    kSlp := slpP + k2 * innov
+    pA   := (1.0 - k1) * aP
+    pB   := (1.0 - k1) * bP
+    pD   := dP - k2 * bP
+
+// ─────────────────────────────── 2. REGIME: VARIANCE RATIO → HURST ───────────────────────────────
+f_logRatio(a, b) => a > 0 and b > 0 ? math.log(a / b) : 0.0
+
+r1    = f_logRatio(close, close[1])
+rk    = f_logRatio(close, close[vrK])
+var1  = math.pow(ta.stdev(r1, vrLen), 2)
+vark  = math.pow(ta.stdev(rk, vrLen), 2)
+vr    = var1 > 0 and vark > 0 ? vark / (vrK * var1) : na
+hRaw  = na(vr) ? 0.5 : math.max(0.0, math.min(1.0, 0.5 + math.log(vr) / (2.0 * math.log(vrK))))
+hurst = ta.ema(hRaw, hSmooth)
+int regime = hurst > hTrend ? 1 : hurst < hMR ? -1 : 0
+
+// ─────────────────────────────── 3. TIME-SERIES MOMENTUM ───────────────────────────────
+sigma = ta.stdev(r1, volLen)
+momZ  = sigma > 0 ? f_logRatio(close, close[momLen]) / (sigma * math.sqrt(momLen)) : 0.0
+
+// ─────────────────────────────── 4. ORNSTEIN-UHLENBECK Z-SCORE + HALF-LIFE ───────────────────────────────
+spread = close - kLvl
+sMean  = ta.sma(spread, zLen)
+sSd    = ta.stdev(spread, zLen)
+z      = sSd > 0 ? (spread - sMean) / sSd : 0.0
+
+sLag   = spread[1]
+dS     = spread - spread[1]
+corrHL = ta.correlation(dS, sLag, hlLen)
+sdLag  = ta.stdev(sLag, hlLen)
+beta   = not na(corrHL) and sdLag > 0 ? corrHL * ta.stdev(dS, hlLen) / sdLag : na
+float halfLife = not na(beta) and beta < 0 and beta > -1 ? -math.log(2.0) / math.log(1.0 + beta) : na
+okHL   = not na(halfLife) and halfLife >= hlMin and halfLife <= hlMax
+
+// ─────────────────────────────── 5. VOLATILITY TARGETING ───────────────────────────────
+tfSec       = timeframe.in_seconds()
+barsPerYear = timeframe.isintraday ? 252.0 * sessHours * 3600.0 / tfSec :
+              timeframe.isdaily    ? 252.0 / timeframe.multiplier :
+              timeframe.isweekly   ? 52.0  / timeframe.multiplier :
+              timeframe.ismonthly  ? 12.0  / timeframe.multiplier : 252.0
+annVol    = nz(sigma) * math.sqrt(barsPerYear) * 100.0
+volScalar = annVol > 0 ? math.min(targetVol / annVol, maxLev) : 0.0
+
+// ─────────────────────────────── SIGNALS ───────────────────────────────
+warmup = math.max(vrLen + vrK, momLen + volLen, hlLen + 2, zLen, atrLen) + hSmooth
+ready  = bar_index > warmup
+inDate = time >= startTime and time <= endTime
+
+trendLong  = useTrend and ready and regime == 1  and momZ >  momEntry and kSlp > 0 and close > kLvl
+trendShort = useTrend and ready and regime == 1  and momZ < -momEntry and kSlp < 0 and close < kLvl
+mrLong     = useMR    and ready and regime == -1 and okHL and z[1] < -zEntry and z > z[1]
+mrShort    = useMR    and ready and regime == -1 and okHL and z[1] >  zEntry and z < z[1]
+
+// ─────────────────────────────── POSITION SIZING ───────────────────────────────
+f_qty(float stopDist) =>
+    float eq      = strategy.equity
+    float pv      = syminfo.pointvalue
+    float riskQty = stopDist > 0 ? eq * riskPct / 100.0 / (stopDist * pv) : 0.0
+    float volQty  = close > 0 ? eq * volScalar / (close * pv) : 0.0
+    float q = switch sizingMode
+        "Fixed"      => fixedQty
+        "Risk %"     => riskQty
+        "Vol Target" => volQty
+        => math.min(riskQty, volQty)
+    sizingMode == "Fixed" ? math.min(q, maxQty) : math.min(math.floor(q), maxQty)
+
+// ─────────────────────────────── TRADE STATE ───────────────────────────────
+var int   tradeMode  = 0      // 1 = trend trade, -1 = mean-reversion trade
+var float stopPx     = na
+var int   timeStopBr = na
+
+posSize     = strategy.position_size
+barsInTrade = strategy.opentrades > 0 ? bar_index - strategy.opentrades.entry_bar_index(strategy.opentrades - 1) : 0
+
+if posSize == 0
+    tradeMode  := 0
+    stopPx     := na
+    timeStopBr := na
+
+// ─────────────────────────────── EXIT MANAGEMENT ───────────────────────────────
+if posSize > 0
+    if tradeMode == 1
+        stopPx := math.max(nz(stopPx, close - trendStopX * atrV), close - trendTrailX * atrV)
+        if close < kLvl or momZ < 0
+            strategy.close("L", comment = "Trend exit")
+    else
+        if z >= zExit
+            strategy.close("L", comment = "MR target")
+        else if not na(timeStopBr) and barsInTrade >= timeStopBr
+            strategy.close("L", comment = "MR time stop")
+    strategy.exit("L-SL", from_entry = "L", stop = stopPx, comment = "Stop")
+
+if posSize < 0
+    if tradeMode == 1
+        stopPx := math.min(nz(stopPx, close + trendStopX * atrV), close + trendTrailX * atrV)
+        if close > kLvl or momZ > 0
+            strategy.close("S", comment = "Trend exit")
+    else
+        if z <= -zExit
+            strategy.close("S", comment = "MR target")
+        else if not na(timeStopBr) and barsInTrade >= timeStopBr
+            strategy.close("S", comment = "MR time stop")
+    strategy.exit("S-SL", from_entry = "S", stop = stopPx, comment = "Stop")
+
+// ─────────────────────────────── ENTRIES ───────────────────────────────
+if posSize == 0 and inDate and strategy.opentrades == 0
+    if allowLong and (trendLong or mrLong)
+        int   mode     = trendLong ? 1 : -1
+        float stopDist = (mode == 1 ? trendStopX : mrStopX) * atrV
+        float q        = f_qty(stopDist)
+        if q > 0
+            tradeMode  := mode
+            stopPx     := close - stopDist
+            timeStopBr := mode == -1 ? math.min(int(math.ceil(hlTimeMult * halfLife)), maxHoldMR) : na
+            strategy.entry("L", strategy.long, qty = q, comment = mode == 1 ? "Trend L" : "MR L")
+            strategy.exit("L-SL", from_entry = "L", stop = stopPx, comment = "Stop")
+    else if allowShort and (trendShort or mrShort)
+        int   mode     = trendShort ? 1 : -1
+        float stopDist = (mode == 1 ? trendStopX : mrStopX) * atrV
+        float q        = f_qty(stopDist)
+        if q > 0
+            tradeMode  := mode
+            stopPx     := close + stopDist
+            timeStopBr := mode == -1 ? math.min(int(math.ceil(hlTimeMult * halfLife)), maxHoldMR) : na
+            strategy.entry("S", strategy.short, qty = q, comment = mode == 1 ? "Trend S" : "MR S")
+            strategy.exit("S-SL", from_entry = "S", stop = stopPx, comment = "Stop")
+
+// ─────────────────────────────── PLOTS ───────────────────────────────
+upperBand = kLvl + nz(sMean) + zEntry * nz(sSd)
+lowerBand = kLvl + nz(sMean) - zEntry * nz(sSd)
+
+plot(kLvl, "Kalman Fair Value", color = kSlp >= 0 ? colUp : colDn, linewidth = 2)
+pU = plot(showBands and ready ? upperBand : na, "Upper z-band", color = color.new(colDn, 50), style = plot.style_linebr)
+pL = plot(showBands and ready ? lowerBand : na, "Lower z-band", color = color.new(colUp, 50), style = plot.style_linebr)
+fill(pU, pL, color = color.new(color.gray, 95), title = "Band fill")
+plot(showStops and strategy.position_size != 0 ? stopPx : na, "Active stop", color = color.orange, style = plot.style_linebr, linewidth = 1)
+
+bgcolor(showBg and ready ? (regime == 1 ? colTrendBg : regime == -1 ? colMRBg : na) : na, title = "Regime background")
+
+plot(hurst,     "Hurst",               display = display.data_window)
+plot(momZ,      "Momentum t-stat",     display = display.data_window)
+plot(z,         "Z-score",             display = display.data_window)
+plot(halfLife,  "Half-life",           display = display.data_window)
+plot(volScalar, "Vol-target exposure", display = display.data_window)
+plot(regime,    "Regime",              display = display.data_window)
