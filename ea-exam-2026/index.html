@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA exam in 14 days</title>
+<meta name="claude:search" content="An immersive 14-day study system for the IRS Special Enrollment Examination (enrolled agent exam), Parts 1, 2 and 3, for the July 2026 to February 2027 window covering tax year 2025 law. It has a day-by-day plan with checkboxes, condensed study guides, a 2025 numbers sheet, flip flashcards and timed practice exams with explanations. Black-and-white with a mint accent, like a study planner and question bank in one.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f1f1f1);--mut:light-dark(#555,#a6a6a6);--line:light-dark(#e2e2e2,#2b2b2b);--panel:light-dark(#f5f5f5,#151515);--mint:#b8f5d0;--fld:light-dark(#b8f5d0,#101010);--fldInk:light-dark(#0b0b0b,#b8f5d0);--acc:light-dark(#0b0b0b,#b8f5d0);--accInk:light-dark(#fff,#0b0b0b);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5.4vw,52px)}h2{font-size:clamp(26px,3.6vw,36px);margin-top:.2em}h3{font-size:20px;margin-top:1.4em}
+a{color:inherit}
+p,li{max-width:72ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:12px}
+.brand{font:700 18px "Space Grotesk",sans-serif;text-decoration:none}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--acc);color:var(--accInk)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2bb673;outline-offset:2px}
+main section{padding-block:28px 64px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.field{background:var(--fld);color:var(--fldInk);padding:clamp(20px,4vw,40px);display:flex;flex-direction:column;gap:14px}
+.big{font:700 clamp(48px,7vw,88px)/.95 "Space Grotesk",sans-serif;letter-spacing:-.02em}
+.track{height:12px;background:light-dark(rgba(0,0,0,.12),rgba(184,245,208,.18));border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;background:currentColor;border-radius:99px;transition:width .3s}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-top:auto;font-size:14px}
+.facts b{display:block;font:700 22px "Space Grotesk",sans-serif}
+.todaybox{padding:clamp(20px,4vw,36px)}
+.task{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.task input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:#0b0b0b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .task input{accent-color:#b8f5d0}}
+:root[data-theme=dark] .task input{accent-color:#b8f5d0}
+.task input:checked+span{color:var(--mut);text-decoration:line-through}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:18px}
+.day{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg)}
+.day header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.day header b{color:var(--ink);font:700 16px "Space Grotesk",sans-serif}
+.day em{font-style:normal;background:var(--acc);color:var(--accInk);padding:2px 10px;border-radius:99px;font-weight:600;font-size:13px}
+.day.now{border:2px solid var(--acc)}
+.todaybox header{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut)}.todaybox header b{color:var(--ink)}.todaybox h3{margin-top:.5em}
+.day h3{margin:.4em 0 .5em;font-size:18px}
+.note{background:var(--panel);border-radius:12px;padding:14px 18px;font-size:15px}
+.note b{font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.card2{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.guide h3{border-top:2px solid var(--ink);padding-top:14px}
+.guide ul{padding-left:20px}.guide li{margin:.35em 0}
+.trap{border-left:6px solid var(--mint);background:var(--panel);padding:10px 16px;border-radius:0 10px 10px 0;margin:12px 0;font-size:15px}
+.trap::before{content:"Exam trap  ";font-weight:700}
+.toc{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.toc a{flex:none;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:99px;text-decoration:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td:last-child{font-weight:600}
+.tbl h3{margin-top:1.6em}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:14px 0}
+.ctrl label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+.ctrl label.chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:44px}
+select,input[type=date]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+.flash{min-height:260px;border-radius:18px;background:var(--fld);color:var(--fldInk);padding:clamp(20px,4vw,40px);cursor:pointer;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+.flash .front{font:700 clamp(22px,3vw,30px)/1.2 "Space Grotesk",sans-serif;margin:0}
+.flash .back{font-size:18px;margin:0;border-top:2px solid currentColor;padding-top:14px}
+.flash .hint{opacity:.7;font-size:14px;margin:auto 0 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid currentColor;width:fit-content}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.qhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--mut)}
+#timer{margin-left:auto;font:700 18px "Space Grotesk",sans-serif;color:var(--ink)}
+.qtext{font-size:18px;font-weight:500;margin:14px 0}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;text-align:left;align-items:flex-start;border:1px solid var(--line);font-weight:400;padding:12px 16px}
+.opt b{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:13px}
+.opt.picked{border:2px solid var(--ink)}
+.opt.right{background:var(--mint);color:#0b0b0b;border-color:#0b0b0b}
+.opt.wrong{border:2px solid var(--bad);color:var(--bad)}
+.exp{margin-top:14px;padding:14px 18px;border-radius:12px;background:var(--panel);border-left:6px solid var(--mint)}
+.exp.no{border-left-color:var(--bad)}
+.qnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.qnav button:last-child{margin-left:auto}
+.ngrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.ngrid button{min-height:40px;min-width:44px;padding:6px;font-size:14px;border-color:var(--line)}
+.ngrid .ans{background:var(--panel);border-color:var(--ink)}
+.ngrid .flg{outline:3px solid #2bb673}
+.ngrid .cur{background:var(--acc);color:var(--accInk)}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:18px}
+.bars div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bars i{display:block;height:12px;background:var(--acc);border-radius:99px}
+.bars span:nth-child(2){background:var(--panel);border-radius:99px}
+.miss{border-top:1px solid var(--line);padding:14px 0}
+.miss p{margin:.3em 0}
+.hist{font-size:14px;color:var(--mut)}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color:var(--mut)}
+@media(max-width:760px){.hero,.score{grid-template-columns:minmax(0,1fr)}.bars div{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.5em}}
+@media(max-width:600px){table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="#plan">EA exam in 14 days</a><span style="color:var(--mut);font-size:14px">Special Enrollment Examination · 2026–27 window · tax year 2025 law</span></div></header>
+<nav aria-label="Sections"><div class="wrap">
+<a href="#plan">Plan</a><a href="#part1">Part 1 Individuals</a><a href="#part2">Part 2 Businesses</a><a href="#part3">Part 3 Representation</a><a href="#numbers">2025 numbers</a><a href="#cards">Flashcards</a><a href="#practice">Practice exams</a><a href="#examday">Exam day</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============ PLAN ============ -->
+<section id="plan">
+<div class="hero">
+ <div class="field">
+  <span class="tag">Your sprint</span>
+  <div class="big" id="dayNum">Day 1 of 14</div>
+  <div><div class="track"><i id="bar" style="width:0"></i></div><p style="margin:.5em 0 0;font-weight:600"><span id="pct">0%</span> of tasks done</p></div>
+  <div class="facts">
+   <div><b id="left">—</b>days until the window closes Feb 28, 2027</div>
+   <div><b>3 parts</b>100 questions each, 3.5 hours</div>
+   <div><b>500</b>passing score on a 200–800 scale</div>
+   <div><b>$317</b>per part, booked with PSI</div>
+  </div>
+ </div>
+ <div class="todaybox">
+  <h2 style="margin-top:0">Today</h2>
+  <div id="today"></div>
+  <div class="ctrl"><label>Plan start date<input type="date" id="startDate"></label><button id="resetPlan">Clear ticks</button></div>
+ </div>
+</div>
+
+<div class="note" style="margin-top:18px"><b>Book all three exams today.</b> The plan tests Part 1 on Day 6, Part 3 on Day 9 and Part 2 on Day 14 (hardest last, with the most study days). Test centres may be closed Dec 24–25 and Jan 1. Take the nearest open slot or a remote-proctored one, and shift the plan by a day if needed. If you fail a part you can rebook after 24 hours, up to 4 attempts per part in this window, so there is still a buffer before Feb 28.</div>
+
+<h2 style="margin-top:34px">The 14 days</h2>
+<p style="color:var(--mut)">About 7 hours a day. Each day ends with practice questions in this app. Tick tasks as you go. Ticks are saved in this browser only.</p>
+<div class="days" id="days"></div>
+
+<h3>How to use the 14 days</h3>
+<div class="grid2">
+ <div class="card2"><b>Active recall, not re-reading.</b> Read a guide section once, then answer questions on it straight away. Every miss goes into “Only questions I’ve missed”. Clear that list before each exam.</div>
+ <div class="card2"><b>Numbers every morning.</b> Spend 15 minutes on the 2025 numbers sheet and the flashcards before anything else. Many questions turn on a single threshold.</div>
+ <div class="card2"><b>Get more questions.</b> This bank has about 140 questions. The real exam draws on thousands. Add the IRS’s free sample questions and one commercial bank (Gleim, Surgent, Fast Forward Academy or PassKey) for volume.</div>
+ <div class="card2"><b>Readiness gate.</b> Before each test day, aim for 80% or better on a full exam-mode run of that part here, and 75% or better on a fresh set from another bank. If you’re below that, move the exam back. Retakes cost $317 and a day.</div>
+</div>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section id="part1" hidden class="guide">
+<h2>Part 1 · Individuals</h2>
+<p>Unless a question says otherwise, everything is <b>calendar year 2025</b> and the Code as amended through Dec 31, 2025. That includes the One Big Beautiful Bill Act (OBBBA, signed July 4, 2025). It is heavily testable, so the new 2025 deductions get their own section.</p>
+<div class="toc"><a href="#p1a">Filing status</a><a href="#p1b">Dependents</a><a href="#p1c">Income</a><a href="#p1d">OBBBA 2025</a><a href="#p1e">Adjustments</a><a href="#p1f">Itemized</a><a href="#p1g">Credits</a><a href="#p1h">Property</a><a href="#p1i">Retirement</a><a href="#p1j">Other taxes</a><a href="#p1k">Gift &amp; estate</a><a href="#p1l">International</a></div>
+
+<h3 id="p1a">Filing status &amp; filing requirements</h3>
+<ul>
+<li>Marital status is decided on <b>Dec 31</b>. If a spouse died during the year, the survivor is treated as married for that whole year and can file jointly.</li>
+<li><b>Qualifying surviving spouse (QSS):</b> available for the <b>2 years after</b> the year of death. Needs a dependent child or stepchild (not a foster child) living in the home all year, the taxpayer paying more than half the cost of the home, and no remarriage. It uses the MFJ rates and standard deduction.</li>
+<li><b>Head of household:</b> unmarried or “considered unmarried”, pays more than half the cost of keeping up a home, and a qualifying person lives there more than half the year. Exception: a <b>dependent parent</b> need not live with the taxpayer. The taxpayer only has to pay more than half the cost of the parent’s home.</li>
+<li><b>Considered unmarried:</b> files separately, spouse not in the home for the <b>last 6 months</b>, pays more than half the cost of the home, and the home is the main home of the taxpayer’s child (who can be claimed, or could be except for a release to the noncustodial parent) for more than half the year.</li>
+<li><b>MFS</b> loses or limits a lot: EITC (unless separated with special rules), education credits, student loan interest, the tips, overtime and senior deductions, and the dependent care credit (with limited exceptions). If one spouse itemizes, the other must itemize too.</li>
+<li>Dependents must file if unearned income &gt; $1,350, earned income &gt; $15,750, or gross income &gt; the greater of $1,350 or earned income (up to $15,300) + $450. Self-employed people must file at <b>$400</b> of net SE earnings.</li>
+</ul>
+<div class="trap">Qualifying surviving spouse is never available in the year of death. That year is MFJ.</div>
+
+<h3 id="p1b">Dependents</h3>
+<ul>
+<li><b>Qualifying child</b> (relationship, age, residency, support, joint return tests). Age: under 19 at year end, or under 24 and a full-time student for at least 5 months, or any age if permanently and totally disabled. The child must also be younger than the taxpayer (or spouse). Lives with the taxpayer more than half the year. Does not provide more than half of their own support. <b>No gross income test.</b></li>
+<li><b>Qualifying relative:</b> not anyone’s qualifying child; a relative or a member of the household all year; gross income <b>&lt; $5,200</b> (2025); taxpayer provides more than half the support. A <b>multiple support agreement</b> (Form 2120) lets a contributor of more than 10% claim if the group provides more than 50%.</li>
+<li><b>Tie-breakers:</b> a parent beats a non-parent. Between parents: longer residency, then higher AGI. If no parent claims, the highest AGI wins, but only if that AGI is higher than any parent’s.</li>
+<li><b>Divorced or separated parents:</b> the custodial parent can release the claim with <b>Form 8332</b>. The noncustodial parent then gets the CTC/ODC only. HOH, EITC and the dependent care credit stay with the custodial parent.</li>
+<li>Temporary absences (school, medical care, military) count as time lived at home. A child born or who died during the year counts as having lived there all year if it was the home for the time alive.</li>
+</ul>
+
+<h3 id="p1c">Income: what’s in, what’s out</h3>
+<ul>
+<li><b>Included:</b> wages, tips, interest, dividends, business income, unemployment, gambling winnings, prizes, alimony from pre-2019 divorce instruments, canceled debt (unless excluded), jury duty pay, punitive damages, and taxable Social Security.</li>
+<li><b>Excluded:</b> gifts and inheritances, life insurance proceeds paid on death, child support, post-2018 alimony, compensatory damages for physical injury or sickness, workers’ comp, qualified scholarships (tuition, fees, books; <i>not</i> room and board), municipal bond interest (still counts toward taxing Social Security), and employer health coverage.</li>
+<li><b>Social Security:</b> provisional income = AGI excluding SS + tax-exempt interest + ½ of SS. Base amounts are $25,000 single and $32,000 MFJ; up to 85% is taxable above $34,000 / $44,000. MFS while living together: up to 85% from the first dollar.</li>
+<li><b>Canceled debt exclusions:</b> bankruptcy, insolvency (to the extent insolvent), qualified farm debt, qualified real property business debt. <b>Qualified principal residence debt</b> forgiveness is excluded only for discharges before Jan 1, 2026 (or under a written arrangement entered before then), up to $750,000.</li>
+<li><b>Gambling:</b> winnings are fully included. For 2025, losses are deductible up to winnings as an itemized deduction. The 90% cap starts in 2026, so don’t apply it to 2025.</li>
+<li><b>Dividends:</b> qualified dividends are taxed at 0/15/20%. The holding period is more than 60 days in the 121-day period starting 60 days before the ex-dividend date.</li>
+<li><b>Form 1099-K:</b> OBBBA retroactively restored the <b>$20,000 and 200 transactions</b> threshold for third-party networks. Income is taxable whether or not a form is received.</li>
+<li><b>Rental (Schedule E):</b> personal use of more than the greater of 14 days or 10% of rental days makes it a residence, so expenses are limited to rental income. If rented fewer than 15 days, the rent is excluded and no rental deductions are allowed. Passive losses: $25,000 special allowance for active participation, phased out from $100,000 to $150,000 MAGI.</li>
+</ul>
+<div class="trap">A scholarship used for room and board is taxable. So is a scholarship paid as compensation for teaching or research services.</div>
+
+<h3 id="p1d">OBBBA changes that apply to 2025</h3>
+<ul>
+<li><b>Standard deduction:</b> $15,750 single and MFS, $31,500 MFJ and QSS, $23,625 HOH. The additional amount for age 65+ or blind is $1,600 each if married, or $2,000 if unmarried.</li>
+<li><b>Senior deduction (2025–2028):</b> $6,000 per individual age 65+ by year end, whether or not they itemize. Each $6,000 is reduced by 6% of MAGI over $75,000 ($150,000 MFJ). It needs a valid SSN and is not allowed for MFS. It does <i>not</i> reduce AGI.</li>
+<li><b>No tax on tips:</b> deduct up to <b>$25,000</b> of qualified tips, which must be voluntary cash or charged tips in an occupation that customarily received tips on or before Dec 31, 2024. Not available for tips in a specified service trade or business. The deduction is reduced by $100 per $1,000 of MAGI over $150,000 ($300,000 MFJ). It needs an SSN, is not available for MFS, and is available to itemizers and non-itemizers alike. It is <b>below the line</b> and does not reduce AGI. Tips stay subject to FICA.</li>
+<li><b>No tax on overtime:</b> deduct up to <b>$12,500</b> ($25,000 MFJ) of qualified overtime compensation. That is only the <b>premium portion</b> of FLSA-required overtime (the “half” of time-and-a-half). Same MAGI phase-out and conditions as tips.</li>
+<li><b>Car loan interest:</b> up to <b>$10,000</b> a year of interest on a loan originated after Dec 31, 2024 to buy a <b>new</b> personal-use car, SUV, van, pickup or motorcycle with <b>final assembly in the U.S.</b> The loan must be secured by the vehicle. The deduction is reduced by $200 per $1,000 of MAGI over $100,000 ($200,000 MFJ). The VIN must be reported. Leases and used vehicles don’t qualify.</li>
+<li><b>SALT cap:</b> <b>$40,000</b> ($20,000 MFS) for 2025. It is reduced by 30% of MAGI over $500,000 ($250,000 MFS), but not below $10,000 ($5,000 MFS).</li>
+<li><b>Child tax credit:</b> <b>$2,200</b> per qualifying child under 17. Up to <b>$1,700</b> is refundable as the ACTC: 15% of earned income over $2,500. Phase-out starts at $200,000 ($400,000 MFJ). The child needs an SSN, and at least one parent (one spouse if MFJ) needs an SSN. The other dependents credit is $500.</li>
+<li><b>Made permanent by OBBBA:</b> the TCJA brackets, the $750,000 mortgage debt limit, suspension of miscellaneous itemized deductions (now repealed), elimination of personal exemptions, and the military-only moving expense rules.</li>
+<li><b>Ended early:</b> clean vehicle credits (new, used, commercial) for vehicles <b>acquired after Sept 30, 2025</b>. The energy-efficient home improvement credit (25C) and residential clean energy credit (25D) still apply to 2025 but end after Dec 31, 2025.</li>
+<li><b>Adoption credit</b> 2025: up to $17,280, and up to <b>$5,000 is now refundable</b>.</li>
+<li><b>Starting 2026, not 2025:</b> the charitable deduction for non-itemizers ($1,000/$2,000), the 0.5% AGI floor on itemized charity, the 90% gambling loss limit, and the PMI deduction coming back. Don’t apply these to a 2025 question.</li>
+</ul>
+<div class="trap">The tips, overtime, car loan interest and senior deductions are taken after AGI. They don’t affect AGI-based limits such as the medical floor or the IRA phase-outs.</div>
+
+<h3 id="p1e">Adjustments to income (above the line)</h3>
+<ul>
+<li><b>Educator expenses:</b> up to $300 ($600 if both spouses are educators, $300 each). K–12, 900 hours.</li>
+<li><b>HSA:</b> 2025 limits are $4,300 self-only and $8,550 family, plus $1,000 catch-up at age 55+. Requires an HDHP (minimum deductible $1,650 / $3,300) and no Medicare. Contributions can be made until the return due date (no extensions). Non-qualified distributions face income tax plus 20% (no 20% after 65, disability or death).</li>
+<li><b>Self-employed:</b> deduct ½ of SE tax; SE health insurance (not in a month eligible for an employer-subsidized plan; limited to net SE earnings); and SEP, SIMPLE and solo 401(k) contributions.</li>
+<li><b>Student loan interest:</b> up to $2,500. Phase-out $85,000–$100,000 single, $170,000–$200,000 MFJ. Not available for MFS or if the taxpayer can be claimed as a dependent.</li>
+<li><b>Traditional IRA:</b> the lesser of $7,000 ($8,000 at 50+) or taxable compensation. A spousal IRA can use the working spouse’s compensation. Deductibility phase-outs apply only if covered by a workplace plan (see numbers).</li>
+<li>Early withdrawal penalty on savings, alimony paid under pre-2019 instruments, and military moving expenses.</li>
+</ul>
+
+<h3 id="p1f">Itemized deductions (Schedule A)</h3>
+<ul>
+<li><b>Medical:</b> amounts over <b>7.5% of AGI</b>. Includes insurance premiums paid with after-tax money, long-term care premiums (age-based caps), and medical mileage at <b>21¢</b>. Excludes cosmetic surgery, gym memberships for general health, and nonprescription drugs (insulin is OK).</li>
+<li><b>Taxes:</b> state and local income <i>or</i> sales tax, plus real estate and personal property taxes, within the $40,000 cap. Foreign income taxes go here or toward the foreign tax credit. Federal income tax is never deductible.</li>
+<li><b>Interest:</b> home acquisition debt up to <b>$750,000</b> ($375,000 MFS); $1,000,000 for grandfathered debt incurred before Dec 16, 2017. Home equity interest counts only if the money was used to buy, build or substantially improve the home securing it. Points on purchasing a main home are deductible in the year paid; refinance points are amortized. Investment interest is limited to net investment income (Form 4952). <b>Personal interest is not deductible</b> (except the new car loan rule, which isn’t on Schedule A).</li>
+<li><b>Charity:</b> cash to public charities is limited to 60% of AGI. Appreciated long-term capital gain property is deductible at FMV, limited to 30% of AGI. Private foundations are generally limited to 30% or 20%. Carryforward is 5 years. Need written acknowledgment for gifts of $250+, Form 8283 for noncash gifts over $500, and a qualified appraisal for property over $5,000. Volunteer mileage is 14¢. The value of your time is never deductible.</li>
+<li><b>Casualty and theft:</b> personal losses only in federally declared disasters. Subtract $100 per event, then 10% of AGI.</li>
+<li><b>Other:</b> gambling losses up to winnings, the impairment-related work expenses of a disabled person, and the §1341 claim of right. Unreimbursed employee expenses and tax-prep fees are <b>not</b> deductible.</li>
+</ul>
+
+<h3 id="p1g">Credits</h3>
+<ul>
+<li><b>EITC (2025):</b> maximums are $649 (0 children), $4,328 (1), $7,152 (2) and $8,046 (3+). Investment income must be ≤ <b>$11,950</b>. With no qualifying child the taxpayer must be 25–64 and live in the U.S. more than half the year. Needs a valid SSN. Preparer due diligence applies (Form 8867).</li>
+<li><b>Child and dependent care:</b> 20–35% of up to $3,000 of expenses for one qualifying person or $6,000 for two or more. The qualifying person is a child under 13 or an incapacitated spouse or dependent. Expenses are limited to the lower earned income (a spouse who is a student or incapacitated is deemed to earn $250/$500 a month). Nonrefundable.</li>
+<li><b>American opportunity:</b> 100% of the first $2,000 plus 25% of the next $2,000, so <b>$2,500 per student</b>. First 4 years of postsecondary, at least half-time, 4 tax years max. <b>40% refundable</b>. Phase-out $80,000–$90,000 / $160,000–$180,000. Not for felony drug convictions.</li>
+<li><b>Lifetime learning:</b> 20% of up to $10,000, so <b>$2,000 per return</b>. Any year of education, including a single course. Same phase-out. Nonrefundable.</li>
+<li><b>Saver’s credit:</b> 50/20/10% of up to $2,000 of contributions. AGI limits $79,000 MFJ, $59,250 HOH, $39,500 others. Not for full-time students or dependents.</li>
+<li><b>Premium tax credit</b> (Form 8962): marketplace coverage, reconciled against advance payments. For 2025 the expanded rules still apply (no 400% FPL cliff), and repayment caps still apply.</li>
+<li><b>Residential clean energy (25D):</b> 30%, no annual dollar cap except fuel cells. <b>Energy-efficient home improvement (25C):</b> 30%, annual cap $1,200, plus $2,000 for heat pumps or biomass, so $3,200 max. Both end after 2025.</li>
+<li>Also: foreign tax credit (Form 1116, or an election to skip it at $300/$600 or less of passive taxes), the elderly or disabled credit, and the adoption credit.</li>
+</ul>
+<div class="trap">AOTC is per student. LLC is per return. You can’t claim both for the same student in the same year.</div>
+
+<h3 id="p1h">Basis, capital gains &amp; home sales</h3>
+<ul>
+<li><b>Basis:</b> purchased property = cost + acquisition costs. <b>Inherited</b> property = FMV at date of death (or the alternate valuation date), and the holding period is always long-term. <b>Gift:</b> carryover basis; if FMV at the gift is below the donor’s basis, the loss basis is FMV (the dual-basis rule, which can mean no gain and no loss). Gift tax paid on appreciation is added to basis.</li>
+<li><b>Holding period:</b> long-term means more than 1 year. Gifted property tacks on the donor’s holding period.</li>
+<li><b>Rates:</b> 0/15/20% on LTCG and qualified dividends; 25% on unrecaptured §1250 gain; 28% on collectibles and §1202 gain portions. Net capital losses deduct up to <b>$3,000</b> ($1,500 MFS) against ordinary income, with an indefinite carryforward that keeps its character.</li>
+<li><b>Wash sale:</b> buying substantially identical stock within 30 days before or after a loss sale disallows the loss. The loss is added to the new shares’ basis and the holding period tacks.</li>
+<li><b>Related parties (§267):</b> losses on sales to family (spouse, ancestors, descendants, siblings) are disallowed. The buyer can use the disallowed loss to reduce later gain.</li>
+<li><b>Home sale (§121):</b> exclude up to $250,000 ($500,000 MFJ) if owned <i>and</i> used as the main home for 2 of the 5 years before the sale, and not used in the prior 2 years. A partial exclusion is available for job change, health or unforeseen circumstances. Depreciation after May 6, 1997 is not excludable (unrecaptured §1250). Nonqualified use after 2008 reduces the exclusion proportionally.</li>
+<li><b>Worthless securities:</b> treated as sold on the last day of the year. The refund claim period is 7 years. <b>§1244 small business stock</b> losses are ordinary up to $50,000 ($100,000 MFJ).</li>
+<li><b>Digital assets:</b> property. Answer the digital asset question on Form 1040. Brokers begin Form 1099-DA reporting of gross proceeds for 2025.</li>
+</ul>
+
+<h3 id="p1i">Retirement income &amp; accounts</h3>
+<ul>
+<li><b>RMDs:</b> start at age <b>73</b> (75 for those born 1960 or later). The first RMD can wait until April 1 of the following year. Missing an RMD costs a 25% excise tax, cut to 10% if corrected timely. Roth IRAs have no lifetime RMDs, and since 2024 neither do Roth 401(k)s.</li>
+<li><b>Inherited IRAs:</b> most non-spouse beneficiaries face the 10-year rule. Eligible designated beneficiaries can stretch: spouse, minor child, disabled or chronically ill people, and those not more than 10 years younger.</li>
+<li><b>10% early distribution tax</b> applies before 59½. Exceptions for both IRAs and plans: death, disability, substantially equal periodic payments, medical expenses over 7.5% of AGI, IRS levy, birth or adoption ($5,000), terminal illness, domestic abuse victims, and $1,000 emergency withdrawals. <b>IRA only:</b> first-time homebuyer ($10,000 lifetime), higher education, and health insurance while unemployed. <b>Plan only:</b> separation from service in or after the year the employee turns 55 (50 for public safety).</li>
+<li><b>Roth IRA:</b> qualified distributions are tax-free (5-year rule plus 59½, death, disability or first home). Distributions come out in order: contributions, then conversions (FIFO, each with its own 5-year penalty clock), then earnings. Conversions are taxable and <b>cannot be recharacterized</b>.</li>
+<li><b>Rollovers:</b> 60 days to complete; one IRA-to-IRA rollover per 12 months (trustee-to-trustee transfers are unlimited). Eligible rollover distributions from a plan have <b>20% mandatory withholding</b> unless they go direct.</li>
+<li><b>QCDs:</b> age 70½+, up to $108,000 (2025) direct from an IRA to charity. Counts toward the RMD and is excluded from income.</li>
+<li>Pensions with after-tax basis use the <b>Simplified Method</b> to recover basis.</li>
+</ul>
+
+<h3 id="p1j">Other taxes, AMT &amp; payments</h3>
+<ul>
+<li><b>SE tax:</b> 15.3% on net earnings × 92.35%. The Social Security portion (12.4%) applies up to <b>$176,100</b>; Medicare (2.9%) has no cap. Half is deductible above the line.</li>
+<li><b>Additional Medicare tax</b> 0.9% and <b>NIIT</b> 3.8%: thresholds are $200,000 single and HOH, $250,000 MFJ, $125,000 MFS. Neither threshold is indexed.</li>
+<li><b>Kiddie tax:</b> applies to children under 19, or full-time students under 24 whose earned income is no more than half their support. Unearned income over <b>$2,700</b> is taxed at the parent’s rate. Parents can elect Form 8814 if the child’s income is interest and dividends under $13,500.</li>
+<li><b>AMT (2025):</b> exemption $88,100 single, $137,000 MFJ. Phase-out begins at $626,350 / $1,252,700. Rates are 26% and 28%. Common preferences: SALT and the standard deduction added back, ISO bargain element, and private activity bond interest.</li>
+<li><b>Estimated tax:</b> due Apr 15, Jun 15, Sep 15 and Jan 15. No penalty if the balance due is under $1,000, or if payments cover the smaller of 90% of current-year tax or 100% of prior-year tax (<b>110%</b> if prior-year AGI exceeded $150,000, or $75,000 for MFS).</li>
+<li><b>Household employees:</b> Schedule H if cash wages are $2,800+ (2025) or $1,000 in any quarter for FUTA.</li>
+</ul>
+
+<h3 id="p1k">Gift &amp; estate (Part 1 covers individuals’ gifts)</h3>
+<ul>
+<li><b>Annual exclusion:</b> $19,000 per donee (2025), present-interest gifts only. Gifts to a non-citizen spouse: $190,000. The unlimited marital deduction applies to a U.S.-citizen spouse.</li>
+<li><b>Form 709</b> is due April 15 (extended with Form 4868). Required for gifts over the exclusion, future-interest gifts of any amount, and <b>gift splitting</b> (even if each half is under $19,000).</li>
+<li>Direct payment of tuition to a school or medical costs to a provider is unlimited and not a gift. Contributions to a 529 plan can be front-loaded over 5 years ($95,000).</li>
+<li><b>Estate:</b> basic exclusion $13,990,000 (2025); $15,000,000 in 2026 under OBBBA. The top rate is 40%. Portability lets the surviving spouse use the deceased spouse’s unused exclusion (DSUE), but only if a Form 706 is filed (simplified relief out to 5 years).</li>
+</ul>
+
+<h3 id="p1l">International individuals</h3>
+<ul>
+<li><b>Residency:</b> green card test or substantial presence test: at least 31 days this year and 183 days counting all days this year, ⅓ of last year’s days and ⅙ of the year before. Exempt individuals (students, teachers) don’t count days. A <b>closer connection</b> exception is available (Form 8840).</li>
+<li><b>FEIE:</b> up to <b>$130,000</b> (2025) of foreign earned income, plus the housing exclusion. Requires a foreign tax home plus bona fide residence for a full tax year, or physical presence of 330 full days in any 12 months. Form 2555.</li>
+<li><b>FBAR (FinCEN 114):</b> required if the aggregate foreign accounts exceed $10,000 at any time in the year. Due April 15 with an automatic extension to Oct 15. Filed with FinCEN, not the IRS.</li>
+<li><b>Form 8938:</b> specified foreign financial assets over $50,000 at year end or $75,000 at any time (single, U.S. resident). For MFJ it’s $100,000 / $150,000. Higher thresholds apply when living abroad. Filed with the return.</li>
+<li>Nonresident aliens file Form 1040-NR, can’t use the standard deduction (exceptions for India students and apprentices), and generally can’t file jointly unless they elect to be treated as a resident with a U.S. spouse.</li>
+</ul>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section id="part2" hidden class="guide">
+<h2>Part 2 · Businesses</h2>
+<p>The widest part. Expect computations on basis (partner, shareholder, property), depreciation, recapture and entity distributions. Learn the <b>ordering rules</b> cold.</p>
+<div class="toc"><a href="#p2a">Entities &amp; due dates</a><a href="#p2b">Income &amp; deductions</a><a href="#p2c">Depreciation</a><a href="#p2d">Dispositions</a><a href="#p2e">Methods</a><a href="#p2f">Payroll</a><a href="#p2g">Plans &amp; fringes</a><a href="#p2h">Partnerships</a><a href="#p2i">C corps</a><a href="#p2j">S corps</a><a href="#p2k">Trusts &amp; estates</a><a href="#p2l">Exempt &amp; farm</a></div>
+
+<h3 id="p2a">Entities &amp; due dates</h3>
+<table class="stack"><thead><tr><th>Entity</th><th>Return</th><th>Due (calendar year)</th><th>Extension</th></tr></thead><tbody>
+<tr><td>Sole proprietor / single-member LLC</td><td>Schedule C on 1040</td><td>April 15</td><td>Oct 15 (4868)</td></tr>
+<tr><td>Partnership / multi-member LLC</td><td>1065 + K-1s</td><td>March 15</td><td>Sept 15 (7004)</td></tr>
+<tr><td>S corporation</td><td>1120-S + K-1s</td><td>March 15</td><td>Sept 15 (7004)</td></tr>
+<tr><td>C corporation</td><td>1120</td><td>April 15</td><td>Oct 15 (7004)</td></tr>
+<tr><td>Trust / estate</td><td>1041</td><td>April 15</td><td>Sept 30 (5½ months, 7004)</td></tr>
+<tr><td>Exempt organization</td><td>990 series</td><td>May 15</td><td>Nov 15 (8868)</td></tr>
+</tbody></table>
+<ul>
+<li><b>Check-the-box:</b> a single-member LLC is disregarded by default; a multi-member LLC is a partnership. Elect corporate status with Form 8832, then S status with Form 2553.</li>
+<li><b>Late-filing penalty for 1065 and 1120-S:</b> per partner or shareholder, per month, up to 12 months. $255 for 2025 returns ($245 for 2024 returns).</li>
+<li><b>Partnerships with more than 100 partners</b> must e-file. Corporations with assets of $10 million or more and 10+ returns must e-file. The 10-return aggregation rule applies broadly.</li>
+</ul>
+
+<h3 id="p2b">Business income &amp; deductions</h3>
+<ul>
+<li><b>§162:</b> ordinary (common in the industry) and necessary (helpful and appropriate) expenses.</li>
+<li><b>Meals:</b> 50%. <b>Entertainment:</b> 0%. Holiday parties and picnics for all employees are 100%. Employer-provided meals for the employer’s convenience are 50% through 2025.</li>
+<li><b>Business gifts:</b> $25 per recipient per year. <b>Fines</b> paid to government are nondeductible (restitution is OK). <b>Lobbying and political</b> expenses are nondeductible.</li>
+<li><b>Start-up and organizational costs:</b> deduct up to $5,000 of each, reduced dollar-for-dollar once the costs exceed $50,000. Amortize the rest over <b>180 months</b>. §197 intangibles (goodwill, covenants not to compete, customer lists) are amortized over 15 years.</li>
+<li><b>Business bad debts:</b> ordinary, partial worthlessness allowed, specific charge-off method required (not the reserve method). Cash-basis taxpayers can’t deduct unpaid receivables because they never had basis.</li>
+<li><b>Vehicles:</b> standard mileage <b>70¢</b> (2025), or actual expenses. Standard mileage must be chosen in the first year for an owned car. It can’t be used for 5+ vehicles at once.</li>
+<li><b>Home office:</b> regular and exclusive use as the principal place of business. Simplified method: $5 per sq ft up to 300 sq ft. Limited to income.</li>
+<li><b>QBI (§199A):</b> 20% of qualified business income, made permanent. Above the 2025 threshold ($197,300 single, $394,600 MFJ, phased in over $50,000/$100,000) the W-2 wage/UBIA limits apply and SSTBs phase out. QBI excludes reasonable compensation and guaranteed payments.</li>
+<li><b>§163(j):</b> business interest limited to 30% of ATI. For 2025, ATI is again EBITDA-based (depreciation added back). Small businesses (average gross receipts ≤ $31M) are exempt.</li>
+<li><b>R&amp;E:</b> new §174A lets domestic research costs be <b>deducted immediately</b> for tax years beginning after 2024. Foreign research is still amortized over 15 years.</li>
+<li><b>Excess business loss (§461(l)):</b> made permanent. Losses over $313,000 ($626,000 MFJ) in 2025 become an NOL carryforward.</li>
+</ul>
+
+<h3 id="p2c">Depreciation &amp; cost recovery</h3>
+<ul>
+<li><b>§179:</b> <b>$2,500,000</b> limit, phased out dollar-for-dollar over <b>$4,000,000</b> of qualifying property, for property placed in service in tax years beginning after 2024. <b>Limited to business taxable income</b>, with the excess carried forward. Heavy SUVs are capped at $31,300. Must be more than 50% business use.</li>
+<li><b>Bonus (§168(k)):</b> <b>100%</b> permanent for property <b>acquired after Jan 19, 2025</b>. Property acquired before that date gets 40% in 2025. Bonus <i>can</i> create a loss. It applies automatically unless the taxpayer elects out by class. New or used property both qualify.</li>
+<li><b>MACRS GDS lives:</b> 3 (tractor units, racehorses), 5 (cars, computers, office machinery), 7 (furniture, most equipment), 15 (land improvements, qualified improvement property), 27.5 (residential rental), 39 (nonresidential real). Land is never depreciated.</li>
+<li><b>Conventions:</b> half-year by default for personal property. <b>Mid-quarter</b> if more than 40% of the year’s depreciable basis (excluding real property and §179 amounts) is placed in service in Q4. <b>Mid-month</b> for real property. Method is 200% DB for 3/5/7/10-year property, 150% DB for 15/20, straight-line for real property.</li>
+<li><b>Order:</b> §179 first, then bonus, then regular MACRS on what’s left.</li>
+<li><b>Listed property</b> (cars, &gt;50% test): if business use drops to 50% or below, recapture the excess over ADS straight-line. 2025 passenger auto limits with bonus are $20,200 / $19,600 / $11,800 / $7,060; without bonus, year 1 is $12,200.</li>
+<li><b>De minimis safe harbor:</b> expense items costing $2,500 or less per invoice or item ($5,000 with an applicable financial statement). This is an annual election.</li>
+</ul>
+
+<h3 id="p2d">Property dispositions</h3>
+<ul>
+<li><b>§1231 property:</b> depreciable or real business property held more than 1 year. A net §1231 gain is LTCG; a net loss is ordinary. <b>Lookback:</b> net gain is ordinary to the extent of unrecaptured net §1231 losses from the prior 5 years.</li>
+<li><b>§1245</b> (personal property, and §179 on any property): gain is ordinary up to <b>all depreciation taken</b>.</li>
+<li><b>§1250</b> (real property): for individuals, straight-line depreciation produces <b>unrecaptured §1250 gain taxed at up to 25%</b>. Corporations recapture 20% of the straight-line depreciation as ordinary income under §291.</li>
+<li><b>Like-kind (§1031):</b> real property only, held for business or investment, not property held for sale. Identify the replacement within <b>45 days</b> and close within <b>180 days</b> (or the return due date with extensions, if earlier). Boot received triggers gain (net liability relief counts as boot). Basis is the old basis + boot paid + gain recognized − boot received. Related-party exchanges require a 2-year hold.</li>
+<li><b>Installment method (§453):</b> gross profit % × payments received. Not available for inventory, dealer sales or publicly traded securities. <b>All depreciation recapture is recognized in the year of sale.</b> Related-party resale within 2 years accelerates the gain.</li>
+<li><b>§1239:</b> gain on selling depreciable property to a related party (more than 50% owned entity) is ordinary.</li>
+<li><b>Involuntary conversions (§1033):</b> replace within 2 years (3 years for condemned real property; 4 years for a main home in a disaster area) to defer gain.</li>
+</ul>
+<div class="trap">If the gain is smaller than the depreciation taken, all of a §1245 gain is ordinary. Only gain above the original cost is §1231.</div>
+
+<h3 id="p2e">Accounting periods, methods &amp; inventory</h3>
+<ul>
+<li><b>Gross receipts test (2025): $31 million</b> average over the prior 3 years. Meet it and a business can use the cash method (C corps and partnerships with a C corp partner), is exempt from UNICAP, can skip formal inventory accounting (treating it as non-incidental supplies or following its books), is exempt from §163(j), and can use the completed-contract method.</li>
+<li>Tax shelters can never use the cash method.</li>
+<li><b>Change of method:</b> Form 3115 (automatic or advance consent). A §481(a) adjustment that increases income is spread over 4 years; one that decreases income is taken all in year 1.</li>
+<li><b>Tax years:</b> partnerships use, in order, the majority-interest year, the principal partners’ year, then least aggregate deferral. S corps and personal service corporations use the calendar year unless there’s a business purpose or a §444 election (with 3-month deferral and required payments).</li>
+<li><b>Inventory:</b> FIFO or LIFO (LIFO requires financial-statement conformity and Form 970). Lower of cost or market isn’t allowed with LIFO.</li>
+</ul>
+
+<h3 id="p2f">Employment taxes &amp; information returns</h3>
+<ul>
+<li><b>Worker status:</b> behavioral control, financial control, relationship of the parties. Either side can request a determination on Form SS-8. Section 530 relief and the Voluntary Classification Settlement Program (Form 8952) are available.</li>
+<li><b>FICA:</b> 6.2% each side up to $176,100, plus 1.45% each side with no cap. Withhold the additional 0.9% Medicare once wages pass $200,000, regardless of filing status. <b>FUTA:</b> 6.0% on the first $7,000, less up to a 5.4% state credit, so 0.6% ($42 per employee). Credit reduction states pay more.</li>
+<li><b>Deposits:</b> a lookback period (July 1 two years ago to June 30 last year) of ≤ $50,000 makes you a monthly depositor, due the 15th of the following month. Above that, semiweekly. A $100,000+ accumulated liability is due the next business day. Under $2,500 a quarter can be paid with the return. FUTA is deposited when the accumulated amount exceeds $500.</li>
+<li><b>Returns:</b> 941 is quarterly, due the last day of the month after the quarter. 944 is annual for liabilities ≤ $1,000 (by IRS notice). 940 is due Jan 31. 943 covers farm workers. W-2s and W-3 go to SSA by Jan 31, and 1099-NEC by Jan 31. <b>Supplemental wages:</b> flat 22%, or 37% on amounts over $1M.</li>
+<li><b>Trust fund recovery penalty (§6672):</b> 100% of unpaid <b>withheld income tax plus the employee share of FICA</b> (not the employer share), assessed against any <b>responsible and willful</b> person.</li>
+<li><b>1099-NEC/MISC</b> threshold is $600 for 2025 payments. It rises to $2,000 for 2026. Backup withholding is 24%.</li>
+</ul>
+
+<h3 id="p2g">Retirement plans &amp; fringe benefits</h3>
+<ul>
+<li><b>SEP:</b> up to 25% of compensation (effectively 20% of net SE earnings for the owner), max $70,000. Can be set up and funded by the return due date including extensions. Covers employees 21+ who worked 3 of the last 5 years and earned $750+ (2025).</li>
+<li><b>SIMPLE IRA:</b> employers with ≤ 100 employees and no other plan. Deferral $16,500 (+$3,500 catch-up). The employer gives a 3% match or a 2% nonelective contribution. Generally established by Oct 1. Distributions in the first 2 years face a <b>25%</b> early tax.</li>
+<li><b>401(k):</b> deferral $23,500, catch-up $7,500 at 50+, $11,250 at ages 60–63. §415(c) total is $70,000. Compensation cap $350,000. HCE threshold $160,000. A new plan can be adopted up to the return due date, but elective deferrals require a plan in place before the deferral. Defined benefit limit: $280,000.</li>
+<li><b>Small employer credits:</b> pension start-up (up to 100% of costs for ≤ 50 employees, $5,000 cap a year for 3 years), auto-enrollment $500, and the small employer health insurance credit (Form 8941: fewer than 25 FTEs, SHOP coverage, 50%).</li>
+<li><b>Excludable fringes:</b> group-term life up to $50,000; dependent care $5,000 (2025); educational assistance $5,250 (student loan payments included, now permanent); transit and parking $325 a month; de minimis; working condition; no-additional-cost; qualified employee discounts. Bicycle reimbursement and moving reimbursements are taxable (except military).</li>
+<li><b>Health:</b> employer health coverage is excludable. For a 2% S corp shareholder it goes in W-2 box 1 (exempt from FICA), and the shareholder deducts it as SE health insurance. QSEHRA and ICHRA are available.</li>
+</ul>
+
+<h3 id="p2h">Partnerships</h3>
+<ul>
+<li><b>Formation (§721):</b> no gain or loss on contributing property. Partner’s outside basis = adjusted basis contributed + cash. The partnership takes a carryover basis and holding period. Contributing <b>services</b> for a capital interest is income to the partner at FMV.</li>
+<li><b>Liabilities (§752):</b> an increase in a partner’s share is a deemed cash contribution (increases basis); a decrease is a deemed cash distribution. If the deemed distribution exceeds basis, the partner recognizes <b>gain</b>.</li>
+<li><b>Outside basis:</b> + contributions, + share of income (including tax-exempt), + share of liabilities; − distributions, − nondeductible expenses, − losses. Basis can’t go below zero. Losses are limited by <b>basis, then at-risk, then passive, then excess business loss</b>.</li>
+<li><b>Guaranteed payments:</b> deductible by the partnership (or capitalized). Ordinary income and SE income to the partner, <b>regardless of partnership profit</b>. Included in the partner’s tax year in which the partnership’s year ends.</li>
+<li><b>SE:</b> a general partner’s distributive share of ordinary business income is SE income. A limited partner’s share isn’t, except guaranteed payments for services.</li>
+<li><b>Current distributions:</b> gain only if <b>cash</b> (including marketable securities and liability relief) exceeds outside basis. Property takes the partnership’s basis, capped at the remaining outside basis. Allocation order: cash, then unrealized receivables and inventory, then other property.</li>
+<li><b>Liquidating distributions:</b> loss is recognized <b>only</b> if the partner receives nothing but cash, unrealized receivables and inventory. Otherwise the remaining basis goes to the other property received.</li>
+<li><b>§751 hot assets</b> (unrealized receivables and inventory): selling a partnership interest produces ordinary income for that portion. <b>§754 election</b> adjusts inside basis on a transfer or distribution. It’s mandatory with a substantial built-in loss over $250,000.</li>
+<li><b>§704(c):</b> built-in gain or loss on contributed property is allocated back to the contributing partner. Selling or distributing it within 7 years triggers §704(c)/§737.</li>
+<li><b>Related-party sales:</b> a loss between a partnership and a partner owning more than 50% is disallowed. Gain on a sale of non-capital property is ordinary under §707(b).</li>
+<li><b>BBA audit regime:</b> tax is assessed at the partnership level and a partnership representative is named. A partnership can elect out on a timely return if it has <b>≤ 100 partners and all partners are eligible</b> (individuals, C corps, S corps, estates of deceased partners). Having a partnership or trust as a partner bars the election.</li>
+<li>A partnership terminates only if no part of the business continues to be carried on by any partner. Technical terminations were repealed. Schedules K-2/K-3 report international items.</li>
+</ul>
+<div class="trap">Guaranteed payments are SE income even when the partnership shows a loss, and they are not QBI.</div>
+
+<h3 id="p2i">C corporations</h3>
+<ul>
+<li><b>Rate:</b> flat 21%, including personal service corporations. No corporate AMT except the 15% CAMT for corporations with average AFSI over $1 billion.</li>
+<li><b>§351:</b> no gain if the transferors of property control at least <b>80%</b> immediately after. Boot triggers gain up to the boot received. Liabilities over basis trigger gain under §357(c). Stock received for services is taxable and the service provider doesn’t count toward control (unless they also contribute property worth more than a nominal amount).</li>
+<li><b>Dividends received deduction:</b> 50% if owned &lt; 20%, 65% if 20% to &lt; 80%, 100% if ≥ 80% (affiliated). Limited to the percentage of taxable income unless the deduction creates or increases an NOL. 46-day holding period.</li>
+<li><b>Charitable:</b> 10% of taxable income, computed before the charitable deduction, DRD, NOL carryback and capital loss carryback. 5-year carryforward. Accrual-basis corporations can deduct a gift paid by the 15th day of the 4th month after year end if the board authorized it. The 1% floor starts in 2026.</li>
+<li><b>Capital losses:</b> no deduction against ordinary income. Carried back 3 years and forward 5 years, always as short-term.</li>
+<li><b>NOLs:</b> post-2017 losses carry forward indefinitely, limited to <b>80%</b> of taxable income. No carryback except farming (2 years).</li>
+<li><b>Estimated tax:</b> due the 15th of the 4th, 6th, 9th and 12th months, required if the expected tax is $500+. A large corporation ($1M+ taxable income in any of the prior 3 years) can use the prior-year safe harbor only for the 1st installment.</li>
+<li><b>Schedules:</b> M-1 reconciles book to tax income. M-3 is required for assets ≥ $10M. M-2 reconciles retained earnings. Schedules L, M-1 and M-2 aren’t required if receipts and assets are both under $250,000.</li>
+<li><b>Distributions:</b> dividends to the extent of <b>current E&amp;P first</b>, then accumulated E&amp;P, then return of stock basis, then capital gain. A distribution of <b>appreciated property</b> makes the corporation recognize gain (not loss). The shareholder takes the property at FMV.</li>
+<li><b>Redemptions (§302):</b> exchange treatment if substantially disproportionate (after the redemption, &lt; 50% of voting power and &lt; 80% of the prior percentage), a complete termination (family attribution can be waived), or not essentially equivalent to a dividend. §318 attribution applies.</li>
+<li><b>Liquidations:</b> the corporation recognizes gain or loss as if it sold the assets (§336). Shareholders get exchange treatment (§331). A parent owning ≥ 80% liquidates a subsidiary tax-free (§332/§337).</li>
+<li><b>Accumulated earnings tax:</b> 20%, with a $250,000 credit ($150,000 for PSCs). <b>Personal holding company tax:</b> 20%, applies when more than 50% is owned by 5 or fewer people and 60%+ of adjusted ordinary gross income is PHC income.</li>
+<li><b>§1202 QSBS:</b> stock issued after July 4, 2025 qualifies for a 50/75/100% exclusion at 3/4/5 years, a $15M cap and a $75M gross-asset test. Stock issued earlier needs a 5-year hold for 100% with a $10M cap.</li>
+</ul>
+
+<h3 id="p2j">S corporations</h3>
+<ul>
+<li><b>Eligibility:</b> domestic corporation; up to <b>100 shareholders</b> (family members count as one); shareholders must be individuals who are U.S. citizens or residents, estates, or certain trusts (grantor, QSST, ESBT) or exempt orgs. <b>No partnerships, corporations or nonresident aliens.</b> One class of stock (differences in voting rights are allowed).</li>
+<li><b>Election:</b> Form 2553, all shareholders consent, filed by the <b>15th day of the 3rd month</b> of the tax year (or any time in the prior year). Late election relief is available under Rev. Proc. 2013-30.</li>
+<li><b>Termination:</b> revocation by holders of more than 50% of shares, ceasing to qualify, or passive investment income over 25% of gross receipts for <b>3 consecutive years</b> while holding C corp E&amp;P. A 5-year wait to re-elect.</li>
+<li><b>Shareholder stock basis order:</b> (1) increase for income items including tax-exempt income; (2) decrease for <b>distributions</b>; (3) decrease for nondeductible, non-capital expenses; (4) decrease for losses and deductions. Losses beyond stock basis can use <b>debt basis</b> (direct loans from the shareholder only, not guarantees). Form 7203.</li>
+<li><b>Distributions</b> with no C corp E&amp;P are tax-free to the extent of basis, with the excess taxed as capital gain. With E&amp;P: AAA first, then E&amp;P as a dividend, then basis.</li>
+<li><b>Built-in gains tax:</b> 21% on net recognized built-in gain within <b>5 years</b> of converting from C corp status. Passive investment income tax: 21% on excess net passive income.</li>
+<li><b>Reasonable compensation</b> to shareholder-employees is subject to FICA. Distributions instead of wages draw IRS scrutiny. The 2% shareholder fringe rules are above under health benefits.</li>
+<li>No DRD. Charitable gifts and §179 pass through separately. The S corp can’t carry forward NOLs; losses pass through.</li>
+</ul>
+
+<h3 id="p2k">Trusts &amp; estates</h3>
+<ul>
+<li><b>Form 1041</b> is required if gross income is $600+ or there is a nonresident alien beneficiary. Estates can choose a fiscal year; trusts generally use the calendar year (a §645 election treats a revocable trust as part of the estate).</li>
+<li><b>Exemption:</b> estate $600, simple trust $300, complex trust $100. <b>2025 brackets</b> hit 37% at $15,650 of taxable income. NIIT applies above the same level.</li>
+<li><b>Simple trust:</b> must distribute all income currently, makes no charitable gifts, doesn’t distribute corpus. A <b>complex trust</b> is anything else.</li>
+<li><b>DNI</b> caps the distribution deduction and the income the beneficiary must report, and keeps its character (tax-exempt, qualified dividends and so on). Capital gains are usually allocated to corpus, so they aren’t in DNI.</li>
+<li><b>65-day rule:</b> a complex trust or estate can elect to treat distributions made in the first 65 days of the next year as made in the prior year.</li>
+<li><b>Grantor trusts</b> are ignored and the income is taxed to the grantor. A revocable living trust is a grantor trust.</li>
+<li><b>Estate tax:</b> Form 706 is due <b>9 months after death</b> (6-month extension to file, Form 4768). Alternate valuation is 6 months after death, and only if it lowers both the gross estate and the tax. Required if the gross estate plus adjusted taxable gifts exceeds $13,990,000 (2025 deaths), or to elect portability. Income in respect of a decedent (IRD) gets no step-up, but the recipient can deduct the estate tax attributable to it.</li>
+<li><b>Final 1040</b> for the decedent covers Jan 1 to the date of death. A joint return is allowed with the surviving spouse.</li>
+</ul>
+
+<h3 id="p2l">Exempt organizations, farmers &amp; specialized</h3>
+<ul>
+<li><b>501(c)(3):</b> apply on Form 1023 within 27 months of formation for exemption back to the start. Form 1023-EZ is available if projected receipts are ≤ $50,000 and assets ≤ $250,000.</li>
+<li><b>Annual returns:</b> 990-N if gross receipts are normally ≤ $50,000; 990-EZ if receipts are &lt; $200,000 and assets &lt; $500,000; full 990 otherwise; 990-PF for private foundations at any size. <b>990-T</b> if gross UBI is $1,000+. Due the 15th day of the 5th month. <b>Exemption is automatically revoked</b> after 3 consecutive years of not filing. Churches don’t have to file.</li>
+<li><b>UBIT:</b> a regularly carried-on trade or business not substantially related to the exempt purpose. Exceptions: volunteer labor, donated goods, convenience of members, passive income (dividends, interest, rent on real property, royalties) unless debt-financed.</li>
+<li><b>Farmers:</b> Schedule F. If at least <b>⅔</b> of gross income is from farming, there’s no estimated tax penalty when the full tax is paid by <b>Jan 15</b>, or the return is filed and the tax paid by <b>March 1</b>. Farm NOLs can be carried back 2 years. Crop insurance can be deferred one year. Income averaging on Schedule J. Form 943 for farm workers.</li>
+<li><b>General business credit:</b> carried back 1 year and forward 20 (Form 3800). Includes the work opportunity credit (certify with Form 8850 within 28 days), the R&amp;D credit (qualified small businesses can apply up to $500,000 against payroll tax), the employer credit for paid family leave (made permanent), and the employer-provided childcare credit (enhanced from 2026).</li>
+</ul>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section id="part3" hidden class="guide">
+<h2>Part 3 · Representation, practices &amp; procedures</h2>
+<p>The most rule-based part, and often the quickest to pass with focused memorization. Read <b>Circular 230 (Pub. 230)</b> itself at least once. Many questions quote it almost word for word.</p>
+<div class="toc"><a href="#p3a">Who may practice</a><a href="#p3b">Circular 230 duties</a><a href="#p3c">Sanctions</a><a href="#p3d">Preparer penalties</a><a href="#p3e">Taxpayer penalties</a><a href="#p3f">POA &amp; CAF</a><a href="#p3g">Exams &amp; appeals</a><a href="#p3h">Collection</a><a href="#p3i">Statutes</a><a href="#p3j">E-file &amp; records</a><a href="#p3k">Taxpayer rights</a></div>
+
+<h3 id="p3a">Who may practice &amp; the EA credential</h3>
+<ul>
+<li><b>Practice before the IRS</b> (§10.2) covers all matters connected with a presentation to the IRS about a client’s rights, privileges or liabilities: preparing and filing documents, communicating with the IRS, and representing at conferences, hearings and meetings. <b>Preparing a return alone isn’t practice</b>, but preparers are still subject to some Circular 230 rules.</li>
+<li><b>Unlimited practice:</b> attorneys, CPAs and enrolled agents. <b>Limited practice:</b> enrolled actuaries (pension matters), enrolled retirement plan agents, and AFSP Record of Completion holders.</li>
+<li><b>AFSP holders</b> may represent only before revenue agents, customer service and TAS, <b>for returns they prepared and signed</b>, and only if they held the record for both the year prepared and the year of representation. Not before Appeals or Collection. Unenrolled preparers without AFSP can’t represent.</li>
+<li><b>Special appearances</b> without being a practitioner (§10.7): yourself, an immediate family member, an employer (by a regular full-time employee), a partnership (by a general partner), a corporation (by a bona fide officer or full-time employee), and a trust or estate (by its fiduciary).</li>
+<li><b>Becoming an EA:</b> pass all 3 SEE parts within 3 years of each passed part, apply on <b>Form 23 within 1 year</b> of passing the last part ($140), and pass a tax compliance and suitability check. Former IRS employees with qualifying experience can enroll without the exam.</li>
+<li><b>Renewal:</b> every 3 years on <b>Form 8554</b>. The renewal period runs Nov 1 to Jan 31 and is set by the last digit of the SSN: 0–3 renewed for the cycle starting 2025; 4–6 renewed Nov 2025–Jan 2026; <b>7–9 or no SSN renew Nov 1, 2026–Jan 31, 2027</b>.</li>
+<li><b>CE:</b> 72 hours per 3-year cycle, at least <b>16 hours a year including 2 hours of ethics</b>, from IRS-approved providers. New enrollees need 2 hours per month of the partial cycle. Keep records 4 years. A PTIN must be renewed every year. Failing to renew leads to inactive status and then termination.</li>
+<li>An EA may use “enrolled agent”, “enrolled to represent taxpayers before the Internal Revenue Service” or “admitted to practice before the Internal Revenue Service”. An EA may <b>not</b> use “certified”, or imply employment by or an official relationship with the IRS.</li>
+</ul>
+
+<h3 id="p3b">Circular 230 subpart B: duties</h3>
+<ul>
+<li><b>§10.20 Information to be furnished:</b> must promptly submit records or information when properly requested by the IRS, unless the practitioner believes in good faith and on reasonable grounds that it’s privileged. If the records aren’t in the practitioner’s possession, the practitioner must promptly tell the IRS and give any information they have about who does have them.</li>
+<li><b>§10.21 Knowledge of client’s omission:</b> must <b>promptly advise the client</b> of the noncompliance, error or omission and its <b>consequences</b>. No duty to fix it or to tell the IRS.</li>
+<li><b>§10.22 Diligence as to accuracy:</b> exercise due diligence on documents, returns and representations to the IRS. A practitioner can rely on another person’s work if they used reasonable care in hiring, supervising and evaluating that person.</li>
+<li><b>§10.23</b> Must not unreasonably delay the prompt disposition of any matter. <b>§10.24</b> Must not knowingly accept assistance from, or share fees with, a disbarred or suspended person or a former IRS employee barred under §10.25. <b>§10.25</b> Former government employees: restrictions on particular matters they worked on (permanent for those matters, 1-year and 2-year cooling-off rules). <b>§10.26</b> A practitioner who is a notary can’t notarize documents in matters they are involved in.</li>
+<li><b>§10.27 Fees:</b> no <b>unconscionable</b> fees. <b>Contingent fees are allowed only</b> for: (1) an IRS examination of, or challenge to, an original return, or an amended return or refund claim filed within <b>120 days</b> of the taxpayer receiving written notice of the exam; (2) a refund claim solely about <b>interest or penalties</b>; (3) a <b>judicial proceeding</b> under the Code. Contingent fees for preparing an original return aren’t allowed.</li>
+<li><b>§10.28 Return of client records:</b> on request, promptly return the <b>client’s records</b> needed to meet federal tax obligations, <b>even if there’s a fee dispute</b>. The practitioner may keep copies. The practitioner’s own work product (returns, claims) can be withheld pending payment if state law allows, but the practitioner must give reasonable access to review and copy any records needed.</li>
+<li><b>§10.29 Conflicts of interest:</b> a practitioner may represent despite a conflict if they reasonably believe they can be competent and diligent for each client, it isn’t prohibited by law, and <b>each affected client waives with informed consent confirmed in writing</b> within a reasonable time, at most <b>30 days</b>. Keep the consents <b>36 months</b> after the representation ends.</li>
+<li><b>§10.30 Solicitation:</b> no false, fraudulent, coercive or misleading statements. A published fee schedule must be honored for at least <b>30 days</b> after its last publication. Keep copies of ads and lists of recipients for <b>36 months</b>. No uninvited solicitation in matters involving the IRS if prohibited (with limits).</li>
+<li><b>§10.31 Negotiation of taxpayer checks:</b> a practitioner may <b>not endorse or otherwise negotiate</b> any check issued to a client for a federal tax liability, including directing a refund to the practitioner’s own account.</li>
+<li><b>§10.32</b> Circular 230 doesn’t authorize the practice of law. <b>§10.33 Best practices</b> are aspirational: clear communication, establishing the facts, informed advice, acting fairly and with integrity.</li>
+<li><b>§10.34 Standards for returns:</b> a practitioner may not willfully, recklessly or through gross incompetence sign a return, or advise a position, that lacks a reasonable basis, is an unreasonable position under §6694, is a willful attempt to understate, or recklessly disregards rules. They must advise the client of potential penalties and how disclosure can avoid them. They <b>may rely in good faith on client information without verification</b>, but can’t ignore the implications of information they know, and must make reasonable inquiries when information looks incorrect, inconsistent or incomplete.</li>
+<li><b>§10.35 Competence:</b> the knowledge, skill, thoroughness and preparation needed. Competence can be gained by study or by consulting experts. <b>§10.36:</b> those with principal authority for a firm’s tax practice must have procedures to ensure compliance. <b>§10.37 Written advice:</b> based on reasonable factual and legal assumptions, considering all relevant facts, without unreasonable reliance on representations, and not influenced by the possibility of an audit (“audit lottery”).</li>
+</ul>
+<div class="trap">§10.21 requires advising the client only. It doesn’t require amending the return or notifying the IRS, and it doesn’t require withdrawing (unless continuing would violate other rules).</div>
+
+<h3 id="p3c">Sanctions &amp; disciplinary proceedings</h3>
+<ul>
+<li><b>§10.50:</b> the Secretary (through the Office of Professional Responsibility) can <b>censure</b> (a public reprimand), <b>suspend</b> (generally up to 5 years) or <b>disbar</b>, and impose a <b>monetary penalty</b> up to the gross income derived from the conduct. A firm can be penalized too if it knew or should have known.</li>
+<li><b>§10.51 Incompetence and disreputable conduct</b> includes conviction of any federal tax crime; conviction of a crime involving dishonesty or breach of trust; a felony making the person unfit to practice; giving false information to the IRS; misusing client funds; bribery attempts; disbarment or suspension by a state licensing authority; knowingly aiding a disbarred person; contemptuous conduct; giving a false opinion knowingly, recklessly or through gross incompetence; willfully failing to sign a return the practitioner prepared; willfully disclosing return information without authorization; willfully failing to e-file when required; and preparing returns without a valid PTIN.</li>
+<li><b>§10.52:</b> violations must be willful, reckless or through gross incompetence (some sections, such as §10.36, use different standards).</li>
+<li><b>Procedure:</b> a complaint gives at least <b>30 days</b> to answer. Hearing before an administrative law judge. The decision can be appealed to the Treasury appellate authority within <b>30 days</b>. Disbarred practitioners can petition for reinstatement after <b>5 years</b>.</li>
+<li><b>§10.82 Expedited suspension</b> applies when, in the last 5 years, the practitioner had a license revoked or suspended, was convicted of certain crimes, or had a court or another agency find a violation. Also for a practitioner who has been noncompliant with their own filing or payment obligations. They have <b>30 days</b> to answer.</li>
+</ul>
+
+<h3 id="p3d">Preparer penalties &amp; disclosure</h3>
+<ul>
+<li><b>§6694(a) unreasonable position:</b> the greater of <b>$1,000 or 50%</b> of income derived. The position needs <b>substantial authority</b>, or a <b>reasonable basis plus disclosure</b> (Form 8275, or 8275-R for positions contrary to regulations). Tax shelters and reportable transactions need “more likely than not”.</li>
+<li><b>§6694(b) willful or reckless:</b> the greater of <b>$5,000 or 75%</b> of income derived.</li>
+<li><b>§6695</b> per-failure penalties: failure to furnish the client a copy, sign, include a PTIN, keep a copy or list, or file correct information returns. $65 per failure for returns filed in 2026 ($60 for returns filed in 2025), with annual caps. Endorsing or negotiating a refund check costs $600+ per check. <b>Due diligence failures</b> (EITC, CTC/ACTC/ODC, AOTC, HOH status) cost about <b>$635–$650 per credit per return</b>, indexed. Use Form 8867 and keep records 3 years.</li>
+<li><b>§6700</b> promoting abusive tax shelters. <b>§6701</b> aiding and abetting an understatement: $1,000 per return, $10,000 if for a corporation. <b>§6702</b> frivolous submission: $5,000. <b>§6713</b> unauthorized disclosure or use of return information: $250 per disclosure, max $10,000 a year. <b>§7216</b> criminal disclosure: a misdemeanor, up to $1,000 and/or 1 year.</li>
+<li><b>§7216 consents:</b> must be written, before disclosure or use, signed and dated, and generally limited to 1 year. Disclosure to another preparer in the same firm, or for quality review, doesn’t need consent.</li>
+<li><b>Preparer duties:</b> sign the return and include a PTIN, give the taxpayer a copy, and keep a copy or a list of clients for <b>3 years</b> after the close of the return period.</li>
+</ul>
+
+<h3 id="p3e">Taxpayer penalties, interest &amp; relief</h3>
+<ul>
+<li><b>Failure to file (§6651(a)(1)):</b> 5% a month (or part of a month) of the net tax due, up to 25%. <b>Failure to pay:</b> 0.5% a month, up to 25%. The FTP rate drops to 0.25% during an installment agreement if the return was filed on time, and rises to 1% after a notice of intent to levy. When both apply in the same month, the FTF penalty is reduced by the FTP amount, so the combined maximum is 5% a month (22.5% FTF + 25% FTP over time = 47.5%).</li>
+<li><b>Minimum FTF penalty</b> for returns more than 60 days late: the lesser of <b>$525</b> (2025 returns filed in 2026; $510 for 2024 returns) or 100% of the tax due. Fraudulent failure to file: 15% a month, up to 75%.</li>
+<li><b>Accuracy-related (§6662):</b> 20% for negligence, substantial understatement, or valuation misstatement. For individuals, a substantial understatement exceeds the greater of 10% of the correct tax or $5,000. For corporations, it exceeds the lesser of 10% of the correct tax (or $10,000 if greater) or $10 million. 40% applies to gross valuation misstatements and undisclosed foreign financial asset understatements. <b>Civil fraud (§6663):</b> 75%.</li>
+<li><b>Estimated tax:</b> Form 2210 (individuals) and 2220 (corporations). Waiver for casualty or disaster, or for retirement after 62 or disability with reasonable cause.</li>
+<li><b>Relief:</b> <b>first-time abatement</b> (no penalties in the prior 3 years, all required returns filed, tax paid or arranged) for FTF, FTP and failure-to-deposit penalties. <b>Reasonable cause</b> (ordinary business care and prudence, such as death, serious illness or a disaster). Statutory exceptions, including relying on written IRS advice. Request with Form 843 or by phone.</li>
+<li><b>Interest:</b> the federal short-term rate + 3% for individuals (7% for most of 2025), compounded daily. Interest can’t be abated for reasonable cause, only for unreasonable IRS errors or delays in ministerial or managerial acts (§6404(e)). Large corporate underpayments pay + 5%.</li>
+</ul>
+
+<h3 id="p3f">Representation: Form 2848, 8821, CAF</h3>
+<ul>
+<li><b>Form 2848</b> (power of attorney) authorizes an <b>individual</b> eligible to practice to represent the taxpayer. It can’t name a firm. It must list specific tax matters, form numbers and periods. Future periods can be listed only up to <b>3 years after the date the IRS receives the form</b>. “All years” isn’t accepted, except for civil penalties and some other matters.</li>
+<li>Representatives can’t sign returns under a POA unless the specific conditions of Reg. 1.6012-1(a)(5) are met (disease, injury, or continuous absence from the U.S. for 60 days) and the authority is specifically granted. They can’t endorse or negotiate refund checks. They can substitute or delegate only if authorized on line 5a.</li>
+<li><b>Joint returns:</b> each spouse must file a <b>separate</b> Form 2848, even when naming the same representative.</li>
+<li><b>New POA:</b> filing a new 2848 for the same matters revokes the earlier ones unless the box is checked to keep them, or copies of the ones to remain in effect are attached. <b>Revoke</b> by writing “REVOKE” across the top of the first page with a current signature and date. A representative <b>withdraws</b> by writing “WITHDRAW” across the top.</li>
+<li><b>Form 8821</b> (tax information authorization) lets any individual, firm or organization <b>receive and inspect</b> confidential information. It doesn’t authorize representation or advocacy. Also limited to future periods within 3 years.</li>
+<li><b>CAF number:</b> assigned by the IRS to representatives the first time a 2848 or 8821 is recorded. Not required for a POA to be valid. Can be submitted online through Tax Pro Account (electronic signatures allowed).</li>
+<li><b>Third-party designee</b> (the checkbox on the return): limited to issues arising from processing that return. It expires <b>1 year after the return’s due date</b> (without extensions). Not a POA.</li>
+<li><b>Fiduciaries</b> (executors, guardians) file <b>Form 56</b>. They stand in the taxpayer’s shoes, so they don’t need a 2848 to act for the estate. Form 56 also gives notice of termination.</li>
+<li><b>Bypassing a representative:</b> the IRS may contact the taxpayer directly only with supervisory approval after the representative has unreasonably delayed or hindered the exam, and must give written notice.</li>
+</ul>
+
+<h3 id="p3g">Examinations, appeals &amp; the courts</h3>
+<ul>
+<li><b>How returns are selected:</b> computer scoring (DIF and UIDIF), information matching (the AUR program sends CP2000, which is <i>not</i> an exam), related examinations, and random samples (NRP). <b>Types of exam:</b> correspondence, office (at an IRS office), and field (at the taxpayer’s business or home).</li>
+<li><b>Taxpayer rights:</b> Pub 1. The taxpayer can audio-record an interview with <b>10 days’</b> advance notice and their own equipment. The IRS can record with notice too, and the taxpayer can get a copy. An interview stops when the taxpayer asks to consult a representative (unless the IRS summoned them). A representative can attend without the taxpayer unless summoned.</li>
+<li><b>Outcomes:</b> no-change, agreed (Form 870 waiver), or unagreed, which leads to a <b>30-day letter</b>. If the amount in dispute is <b>over $25,000</b> for any period, a <b>formal written protest</b> is required. At $25,000 or less, a small case request is enough. Fast Track Settlement (SB/SE, LB&amp;I) uses an Appeals mediator while the case is still in exam. Pub 5 explains appeal rights.</li>
+<li><b>Statutory notice of deficiency (90-day letter):</b> petition the <b>Tax Court</b> within <b>90 days</b> (150 if addressed to someone outside the U.S.). The deadline can’t be extended. No assessment can be made during this period. Docketed cases can still go to Appeals.</li>
+<li><b>Tax Court:</b> no prepayment needed. <b>Small tax case (“S case”)</b> applies if the deficiency, including penalties, is <b>$50,000 or less per year</b>. It’s informal, the decision can’t be appealed and it sets no precedent. EAs can practice before the Tax Court only by passing its separate nonattorney exam.</li>
+<li><b>Refund suits:</b> U.S. District Court (jury available) or Court of Federal Claims. The tax must be <b>paid in full</b> first (the Flora rule) and a refund claim filed. Sue after the claim is denied or 6 months pass without action, and within <b>2 years</b> of the notice of disallowance. Appeals go to the Circuit Courts of Appeals, then the Supreme Court.</li>
+<li><b>Summons:</b> notice of a third-party summons must go to the taxpayer at least <b>23 days</b> before the examination date. The taxpayer can petition to quash within <b>20 days</b> of the notice. <b>Audit reconsideration</b> is available for assessed but unpaid tax when the taxpayer has new information.</li>
+</ul>
+
+<h3 id="p3h">Collection</h3>
+<ul>
+<li><b>Notice stream:</b> CP14 (balance due), CP501, CP503, CP504 (notice of intent to levy, which covers state refunds and other property), then <b>LT11 / Letter 1058</b>, the Final Notice of Intent to Levy and Notice of Your Right to a Hearing.</li>
+<li><b>Collection due process (CDP):</b> request a hearing on <b>Form 12153 within 30 days</b> of the levy notice, or within 30 days after the 5-business-day period following a filed Notice of Federal Tax Lien (Letter 3172). Levy is generally suspended and the CSED is tolled. The determination can be reviewed in <b>Tax Court</b>. An <b>equivalent hearing</b> is available within <b>1 year</b> after the CDP deadline, but it has no Tax Court review and levy isn’t suspended.</li>
+<li><b>Collection Appeals Program (CAP):</b> covers liens, levies, seizures, and installment agreement rejection, modification or termination (Form 9423). Faster and available before or after a levy, but <b>the decision is final</b> with no judicial review.</li>
+<li><b>Installment agreements:</b> <b>guaranteed</b> if tax is ≤ $10,000, paid within 3 years, with no IA in the last 5 years and all returns filed and paid in that time. <b>Streamlined</b> for individuals owing ≤ $50,000 (assessed tax, penalties and interest), paid within <b>72 months</b>, no financial statement needed. In-business trust fund ≤ $25,000 within 24 months. Use Form 9465 or the Online Payment Agreement. A <b>user fee</b> applies ($22 for online direct debit, up to $178 otherwise, with low-income waivers). A short-term plan of 180 days has no fee. Penalties and interest keep running.</li>
+<li><b>Offer in compromise (Form 656):</b> grounds are doubt as to <b>collectibility</b>, doubt as to <b>liability</b> (Form 656-L, no fee or payment), and <b>effective tax administration</b>. $205 application fee. Lump-sum offers include <b>20%</b> with the offer, with the rest in 5 or fewer payments. Periodic payment offers include the first payment and keep paying during the review. Low-income taxpayers are exempt from the fee and payments. The taxpayer must be in filing compliance and current on estimates, and not in an open bankruptcy. An offer is <b>deemed accepted if the IRS doesn’t decide within 24 months</b>. Refunds are kept through the year of acceptance. The taxpayer must stay compliant for <b>5 years</b>. Reasonable collection potential = equity in assets + future income.</li>
+<li><b>Currently not collectible:</b> collection stops for hardship, but the lien may stay, interest accrues and the CSED keeps running.</li>
+<li><b>Liens:</b> the statutory lien arises at assessment, notice and demand, and nonpayment. The NFTL sets priority against third parties. A <b>release</b> must be issued within 30 days of the liability being satisfied or becoming unenforceable. <b>Discharge</b> removes the lien from specific property (Form 14135). <b>Subordination</b> lets another creditor go first (Form 14134). <b>Withdrawal</b> removes the public notice (Form 12277, for example after a direct debit IA for ≤ $25,000).</li>
+<li><b>Levy:</b> property exempt from levy includes unemployment, workers’ comp, child support, certain public assistance, a minimum amount of wages, and tools of the trade and personal effects up to inflation-adjusted limits. A principal residence needs court approval. The Federal Payment Levy Program takes up to <b>15%</b> of Social Security.</li>
+<li><b>Trust fund recovery penalty:</b> Letter 1153 gives <b>60 days</b> (75 if outside the U.S.) to appeal before assessment.</li>
+</ul>
+
+<h3 id="p3i">Statutes of limitation</h3>
+<ul>
+<li><b>Assessment (ASED):</b> <b>3 years</b> from the later of the due date or the filing date (an early return is treated as filed on the due date). <b>6 years</b> if gross income omitted exceeds 25% of gross income stated, or for omitted foreign financial asset income over $5,000. <b>Unlimited</b> for a false or fraudulent return, willful evasion, or no return filed. Can be extended by agreement on Form 872 (restricted or open-ended). The taxpayer can refuse or limit it, and the IRS must tell them so.</li>
+<li><b>Collection (CSED):</b> <b>10 years</b> from assessment. Suspended while an OIC is pending (+30 days), during an IA request and appeal, during CDP, during bankruptcy (+6 months), and while the taxpayer is out of the U.S. for 6+ months continuously.</li>
+<li><b>Refund claims:</b> the later of <b>3 years from filing</b> or <b>2 years from payment</b>. The amount is limited to tax paid in the 3 years (plus extension) before the claim, or the 2 years before it under the 2-year rule. Bad debt or worthless securities: 7 years. Withholding and estimated payments are deemed paid on the original due date.</li>
+<li><b>Taxpayer records:</b> keep 3 years generally; 6 years if income was underreported by more than 25%; 7 years for bad debt or worthless securities claims; 4 years for employment tax records; property records until the statute runs on the year of disposition.</li>
+</ul>
+
+<h3 id="p3j">E-file (Pub 1345), refunds &amp; preparer administration</h3>
+<ul>
+<li><b>Mandate:</b> a specified tax return preparer who reasonably expects to file <b>11 or more</b> individual, trust or estate returns in a calendar year must e-file them. A client who chooses paper must give a signed statement, and the preparer attaches Form 8948.</li>
+<li><b>Authorized e-file providers:</b> apply online for an EFIN. Roles are ERO, transmitter, software developer, and intermediate service provider. A <b>suitability check</b> applies. Providers must update the application within <b>30 days</b> of changes.</li>
+<li><b>Signatures:</b> self-select PIN or practitioner PIN. <b>Form 8879</b> is signed by the taxpayer <b>before transmission</b>. The ERO keeps it 3 years from the later of the due date or the IRS received date. EROs must confirm identity for remote transactions.</li>
+<li><b>Rejected returns:</b> tell the taxpayer within <b>24 hours</b>. The taxpayer can fix and resubmit within the perfection period, or file on paper by the later of the due date or 10 calendar days after the rejection notice, with an explanation.</li>
+<li><b>Refunds:</b> direct deposit to at most 3 accounts (Form 8888), in the taxpayer’s name. The IRS limits 3 direct-deposit refunds per account. EROs may not base fees on the size of the refund, and may not direct refunds into their own account. They must not advertise using the IRS logo or imply IRS endorsement. The “IRS e-file” logo may be used.</li>
+<li><b>Refund offsets:</b> past-due federal tax, child support, federal agency debts, state income tax and unemployment debts. A spouse whose share was offset for the other spouse’s debt files <b>Form 8379</b> (injured spouse).</li>
+</ul>
+
+<h3 id="p3k">Taxpayer rights, innocent spouse &amp; the TAS</h3>
+<ul>
+<li><b>Taxpayer Bill of Rights</b> (10 rights): to be informed, quality service, pay no more than the correct amount, challenge the IRS and be heard, appeal in an independent forum, finality, privacy, confidentiality, retain representation, and a fair and just tax system.</li>
+<li><b>Innocent spouse (Form 8857):</b> §6015(b) traditional relief for understatements the spouse didn’t know of and had no reason to know of. §6015(c) separation of liability for those divorced, legally separated, widowed, or not living together for 12 months. Request both within <b>2 years of the first collection activity</b> against the requesting spouse. §6015(f) <b>equitable relief</b> covers understatements and underpayments, and can be requested within the CSED (or the refund statute for refunds). §66(c) relief applies to community property states.</li>
+<li><b>Injured spouse</b> (Form 8379) isn’t innocent spouse relief. It recovers the injured spouse’s share of a joint refund offset for the other spouse’s debt.</li>
+<li><b>Taxpayer Advocate Service:</b> Form 911 for significant hardship, or when the IRS hasn’t resolved a problem through normal channels. <b>Low Income Taxpayer Clinics</b> are a separate service.</li>
+<li><b>Whistleblower</b> (Form 211): awards of 15–30% of collected proceeds above $2M.</li>
+</ul>
+</section>
+
+<!-- ============ NUMBERS ============ -->
+<section id="numbers" hidden class="tbl">
+<h2>2025 numbers to memorize</h2>
+<p>Tax year 2025 figures, which are what the 2026–27 exam tests, including the OBBBA changes. Drill these with the flashcards each morning.</p>
+<div class="grid2">
+<div><h3>Standard deduction</h3><table><tbody>
+<tr><td>Single / MFS</td><td>$15,750</td></tr><tr><td>MFJ / QSS</td><td>$31,500</td></tr><tr><td>Head of household</td><td>$23,625</td></tr><tr><td>Additional 65+/blind, married</td><td>$1,600 each</td></tr><tr><td>Additional 65+/blind, unmarried</td><td>$2,000 each</td></tr><tr><td>Dependent’s standard deduction</td><td>greater of $1,350 or earned + $450</td></tr><tr><td>Senior deduction (65+)</td><td>$6,000 each; −6% over $75k / $150k MAGI</td></tr></tbody></table></div>
+<div><h3>New OBBBA deductions</h3><table><tbody>
+<tr><td>Qualified tips</td><td>$25,000 max</td></tr><tr><td>Qualified overtime (premium only)</td><td>$12,500 / $25,000 MFJ</td></tr><tr><td>Tips/OT phase-out begins (MAGI)</td><td>$150,000 / $300,000 MFJ</td></tr><tr><td>Car loan interest (new, U.S.-assembled)</td><td>$10,000; phase-out $100k / $200k</td></tr><tr><td>SALT cap</td><td>$40,000 ($20,000 MFS)</td></tr><tr><td>SALT phase-down</td><td>30% of MAGI over $500k; floor $10k</td></tr></tbody></table></div>
+<div><h3>Brackets: top of each rate (single / MFJ)</h3><table><tbody>
+<tr><td>10%</td><td>$11,925 / $23,850</td></tr><tr><td>12%</td><td>$48,475 / $96,950</td></tr><tr><td>22%</td><td>$103,350 / $206,700</td></tr><tr><td>24%</td><td>$197,300 / $394,600</td></tr><tr><td>32%</td><td>$250,525 / $501,050</td></tr><tr><td>35%</td><td>$626,350 / $751,600</td></tr><tr><td>37%</td><td>above those</td></tr><tr><td>Trusts &amp; estates 37%</td><td>over $15,650</td></tr></tbody></table></div>
+<div><h3>Capital gains (taxable income)</h3><table><tbody>
+<tr><td>0% up to: single / MFJ / HOH</td><td>$48,350 / $96,700 / $64,750</td></tr><tr><td>15% up to: single / MFJ / HOH</td><td>$533,400 / $600,050 / $566,700</td></tr><tr><td>Unrecaptured §1250</td><td>25% max</td></tr><tr><td>Collectibles</td><td>28% max</td></tr><tr><td>Net capital loss vs ordinary</td><td>$3,000 ($1,500 MFS)</td></tr><tr><td>NIIT / Add’l Medicare thresholds</td><td>$200k S/HOH · $250k MFJ · $125k MFS</td></tr></tbody></table></div>
+<div><h3>Credits</h3><table><tbody>
+<tr><td>Child tax credit / refundable</td><td>$2,200 / $1,700</td></tr><tr><td>CTC phase-out</td><td>$200k / $400k MFJ</td></tr><tr><td>Other dependent credit</td><td>$500</td></tr><tr><td>EITC max 0/1/2/3+</td><td>$649 / $4,328 / $7,152 / $8,046</td></tr><tr><td>EITC investment income limit</td><td>$11,950</td></tr><tr><td>AOTC / LLC</td><td>$2,500 per student / $2,000 per return</td></tr><tr><td>Education phase-out</td><td>$80–90k / $160–180k</td></tr><tr><td>Dependent care expenses</td><td>$3,000 / $6,000</td></tr><tr><td>Adoption</td><td>$17,280 (up to $5,000 refundable)</td></tr><tr><td>Saver’s credit AGI cap</td><td>$79,000 MFJ · $59,250 HOH · $39,500</td></tr></tbody></table></div>
+<div><h3>Retirement &amp; health</h3><table><tbody>
+<tr><td>IRA / catch-up 50+</td><td>$7,000 / $1,000</td></tr><tr><td>401(k) / catch-up / ages 60–63</td><td>$23,500 / $7,500 / $11,250</td></tr><tr><td>SIMPLE / catch-up</td><td>$16,500 / $3,500</td></tr><tr><td>§415(c) DC limit; SEP max</td><td>$70,000</td></tr><tr><td>Compensation limit</td><td>$350,000</td></tr><tr><td>HCE / DB limit</td><td>$160,000 / $280,000</td></tr><tr><td>IRA deduction phase-out (covered)</td><td>$79–89k single · $126–146k MFJ</td></tr><tr><td>Spouse not covered, MFJ</td><td>$236–246k</td></tr><tr><td>Roth IRA phase-out</td><td>$150–165k single · $236–246k MFJ</td></tr><tr><td>HSA self / family / 55+</td><td>$4,300 / $8,550 / +$1,000</td></tr><tr><td>QCD max</td><td>$108,000</td></tr><tr><td>RMD start age</td><td>73</td></tr></tbody></table></div>
+<div><h3>Business</h3><table><tbody>
+<tr><td>§179 limit / phase-out start</td><td>$2,500,000 / $4,000,000</td></tr><tr><td>Bonus depreciation</td><td>100% if acquired after Jan 19, 2025</td></tr><tr><td>Heavy SUV §179 cap</td><td>$31,300</td></tr><tr><td>Auto limit year 1 (with / without bonus)</td><td>$20,200 / $12,200</td></tr><tr><td>Gross receipts test</td><td>$31 million</td></tr><tr><td>Excess business loss</td><td>$313,000 / $626,000</td></tr><tr><td>QBI threshold</td><td>$197,300 / $394,600</td></tr><tr><td>Mileage: business / medical / charity</td><td>70¢ / 21¢ / 14¢</td></tr><tr><td>De minimis safe harbor</td><td>$2,500 ($5,000 with AFS)</td></tr><tr><td>Start-up / org costs</td><td>$5,000 each; phase-out over $50,000</td></tr><tr><td>Business gifts</td><td>$25 per recipient</td></tr></tbody></table></div>
+<div><h3>Payroll</h3><table><tbody>
+<tr><td>Social Security wage base</td><td>$176,100</td></tr><tr><td>FICA employee</td><td>6.2% + 1.45%</td></tr><tr><td>SE tax</td><td>15.3% × 92.35% of net</td></tr><tr><td>FUTA</td><td>6.0% on $7,000, net 0.6%</td></tr><tr><td>Monthly depositor if lookback ≤</td><td>$50,000</td></tr><tr><td>Next-day deposit</td><td>$100,000</td></tr><tr><td>Supplemental withholding</td><td>22% (37% over $1M)</td></tr><tr><td>Backup withholding</td><td>24%</td></tr><tr><td>Household employee threshold</td><td>$2,800</td></tr><tr><td>Transit / parking per month</td><td>$325</td></tr><tr><td>Educational assistance</td><td>$5,250</td></tr></tbody></table></div>
+<div><h3>Gift, estate, international, misc</h3><table><tbody>
+<tr><td>Gift annual exclusion</td><td>$19,000</td></tr><tr><td>Non-citizen spouse gifts</td><td>$190,000</td></tr><tr><td>Estate basic exclusion</td><td>$13,990,000</td></tr><tr><td>FEIE</td><td>$130,000</td></tr><tr><td>FBAR</td><td>&gt; $10,000 aggregate</td></tr><tr><td>Form 8938 (single, U.S.)</td><td>$50k year end / $75k any time</td></tr><tr><td>Qualifying relative gross income</td><td>under $5,200</td></tr><tr><td>Kiddie tax threshold</td><td>$2,700</td></tr><tr><td>AMT exemption</td><td>$88,100 / $137,000</td></tr><tr><td>Student loan interest phase-out</td><td>$85–100k / $170–200k</td></tr><tr><td>1099-K threshold</td><td>$20,000 and 200 transactions</td></tr></tbody></table></div>
+<div><h3>Procedure (Part 3)</h3><table><tbody>
+<tr><td>ASED / substantial omission / fraud</td><td>3 yrs / 6 yrs / unlimited</td></tr><tr><td>CSED</td><td>10 years</td></tr><tr><td>Refund claim</td><td>3 yrs from filing or 2 yrs from payment</td></tr><tr><td>CDP request</td><td>30 days; equivalent hearing 1 year</td></tr><tr><td>Tax Court petition</td><td>90 days (150 abroad)</td></tr><tr><td>S case limit</td><td>$50,000 per year</td></tr><tr><td>Formal protest needed</td><td>over $25,000</td></tr><tr><td>Guaranteed / streamlined IA</td><td>$10,000 / $50,000 (72 months)</td></tr><tr><td>OIC fee / lump-sum deposit</td><td>$205 / 20%</td></tr><tr><td>OIC deemed accepted</td><td>24 months</td></tr><tr><td>Conflict consent / retain</td><td>30 days / 36 months</td></tr><tr><td>Fee schedule honored</td><td>30 days</td></tr><tr><td>Preparer copy retention</td><td>3 years</td></tr><tr><td>EA CE</td><td>72 hrs / 3 yrs; 16 a year incl. 2 ethics</td></tr><tr><td>Min. late-filing penalty (2025 returns)</td><td>$525 or 100% of tax</td></tr><tr><td>§6694(a) / (b)</td><td>$1,000 or 50% / $5,000 or 75%</td></tr><tr><td>§7216 / §6713</td><td>$1,000 + 1 yr / $250 each, $10k max</td></tr></tbody></table></div>
+</div>
+</section>
+
+<!-- ============ FLASHCARDS ============ -->
+<section id="cards" hidden>
+<h2>Flashcards</h2>
+<div class="ctrl">
+ <label>Deck<select id="cardPart"><option value="all">All parts</option><option value="1">Part 1</option><option value="2">Part 2</option><option value="3">Part 3</option></select></label>
+ <label class="chk"><input type="checkbox" id="hideKnown"> Hide cards I know</label>
+ <button id="shuffle">Shuffle</button>
+</div>
+<div class="flash" id="card" role="button" tabindex="0" aria-live="polite"></div>
+<div class="row">
+ <button id="cPrev">Previous</button><button id="cFlip">Flip</button><button id="cAgain">Again</button><button id="cKnow" class="pri">Got it</button><button id="cNext">Next</button>
+</div>
+<p class="hist" id="cardCount"></p>
+<p class="hist">Keys: Space flips, ← and → move, K marks known.</p>
+</section>
+
+<!-- ============ PRACTICE ============ -->
+<section id="practice" hidden>
+<h2>Practice exams</h2>
+<p><b>Study mode</b> shows the answer and explanation after each question. <b>Exam mode</b> is timed at the real pace (3.5 hours per 100 questions, about 2 minutes 6 seconds each), lets you flag questions and jump around, and scores you at the end. Each wrong answer joins your missed list, and each later correct answer removes it.</p>
+<div class="ctrl">
+ <label>Part<select id="qPart"><option value="1">Part 1 Individuals</option><option value="2">Part 2 Businesses</option><option value="3">Part 3 Representation</option><option value="all">Mixed</option></select></label>
+ <label>Mode<select id="qMode"><option value="study">Study</option><option value="exam">Exam (timed)</option></select></label>
+ <label>Questions<select id="qCount"><option value="10">10</option><option value="25">25</option><option value="all" selected>All in part</option></select></label>
+ <label class="chk"><input type="checkbox" id="qMiss"> Only questions I’ve missed</label>
+ <button class="pri" id="qStart">Start</button>
+</div>
+<p class="hist" id="bank"></p>
+<div id="quiz"></div>
+<h3>Your history</h3>
+<div id="hist" class="hist"></div>
+</section>
+
+<!-- ============ EXAM DAY ============ -->
+<section id="examday" hidden class="guide">
+<h2>Exam day</h2>
+<div class="grid2">
+ <div class="card2"><h3 style="margin-top:0;border:0;padding:0">Logistics</h3><ul>
+  <li>Schedule with <b>PSI</b> at test-takers.psigov.us/irs, or by phone at 844-645-2218 (Mon–Fri, 7:30 a.m.–8 p.m. ET). You’ll need a PTIN first.</li>
+  <li>$317 per part, paid at scheduling, non-refundable. Rescheduling with 48+ hours’ notice is free. With less than 48 hours’ notice you pay a new fee.</li>
+  <li>Your government photo ID must <b>exactly match</b> the name you booked under. Military IDs aren’t accepted for remote testing.</li>
+  <li>Seat time is 4 hours: a tutorial, the 3.5-hour exam, a survey and two scheduled 10-minute breaks.</li>
+  <li><b>Remote proctoring:</b> run PSI’s system check the day before, use a clear desk and a closed room, and have no notes, phone or second monitor. In person: arrive 30 minutes early.</li>
+  <li>Closed book. An on-screen calculator is provided.</li>
+ </ul></div>
+ <div class="card2"><h3 style="margin-top:0;border:0;padding:0">Strategy in the room</h3><ul>
+  <li>100 questions in 210 minutes. Check your pace: question 25 by about 50 minutes, 50 by about 1 h 45, 75 by about 2 h 35.</li>
+  <li>15 questions are unscored experimental ones you can’t identify. If a question looks strange, don’t let it rattle you.</li>
+  <li><b>Answer everything.</b> There’s no penalty for guessing. Flag a question and move on after 2½ minutes.</li>
+  <li>Read the last sentence first, then the facts. Circle “NOT”, “EXCEPT” and “LEAST” in your head.</li>
+  <li>Assume <b>tax year 2025</b> and the law as of Dec 31, 2025, unless the question says otherwise.</li>
+  <li>For computations, work out your number before looking at the choices. Wrong answers often come from a predictable misstep.</li>
+  <li>Use both breaks. A 2-minute reset is worth more than a 2-minute head start.</li>
+ </ul></div>
+ <div class="card2"><h3 style="margin-top:0;border:0;padding:0">The night before</h3><ul>
+  <li>Run that part’s “Only questions I’ve missed” set and the numbers sheet once. No new material.</li>
+  <li>Lay out your ID, confirmation and directions. Sleep matters more than one extra hour of reading.</li>
+ </ul></div>
+ <div class="card2"><h3 style="margin-top:0;border:0;padding:0">After you pass all three</h3><ul>
+  <li>Apply on <b>Form 23</b> (online at pay.gov) within 1 year of passing the last part. The fee is $140.</li>
+  <li>The IRS runs a tax compliance check, so make sure your own returns are filed and paid.</li>
+  <li>Each passed part stays valid for <b>3 years</b> from the date you passed it.</li>
+  <li>Scoring is on a 200–800 scale and 500 passes. If you fail, you get diagnostic feedback by domain.</li>
+ </ul></div>
+</div>
+<h3>Official sources to keep open</h3>
+<ul>
+<li><a href="https://www.irs.gov/tax-professionals/enrolled-agents/enrolled-agents-frequently-asked-questions">IRS enrolled agent FAQs</a>: window, fees, format, carryover</li>
+<li><a href="https://www.irs.gov/tax-professionals/enrolled-agents/enrolled-agent-special-enrollment-examination-see">IRS SEE page</a>: content outlines and sample questions</li>
+<li><a href="https://www.irs.gov/pub/irs-pdf/pcir230.pdf">Circular 230 (Pub. 230)</a> and <a href="https://www.irs.gov/pub/irs-pdf/p947.pdf">Pub. 947</a> (practice before the IRS and power of attorney)</li>
+<li><a href="https://www.irs.gov/pub/irs-pdf/p17.pdf">Pub. 17</a>, <a href="https://www.irs.gov/pub/irs-pdf/p334.pdf">Pub. 334</a>, <a href="https://www.irs.gov/pub/irs-pdf/p541.pdf">Pub. 541</a>, <a href="https://www.irs.gov/pub/irs-pdf/p542.pdf">Pub. 542</a>, <a href="https://www.irs.gov/pub/irs-pdf/p946.pdf">Pub. 946</a>, <a href="https://www.irs.gov/pub/irs-pdf/p15.pdf">Pub. 15</a>, <a href="https://www.irs.gov/pub/irs-pdf/p594.pdf">Pub. 594</a>, <a href="https://www.irs.gov/pub/irs-pdf/p1345.pdf">Pub. 1345</a></li>
+</ul>
+</section>
+</main>
+
+<footer><div class="wrap">This is a study aid. It isn’t affiliated with the IRS or PSI and doesn’t replace the official publications. Figures are for tax year 2025, compiled December 2026. Inflation-indexed penalty amounts change each year, so for those, learn the structure and the approximate figure. Your ticks, flashcard progress and scores are saved only in this browser.</div></footer>
+
+<script>
+{
+const PLAN=[
+ {t:'Diagnostic + Part 1 foundations',k:['Book all three exams with PSI (Part 1 for Day 6, Part 3 for Day 9, Part 2 for Day 14)','Mixed 25-question diagnostic in Study mode. Note your weakest part','Read Part 1: filing status and dependents','Read Part 1: the OBBBA 2025 section, twice','Part 1 Study mode: 25 questions','Flashcards: Part 1 deck once through']},
+ {t:'Part 1: income and adjustments',k:['15 minutes on the numbers sheet: standard deduction, brackets, credits','Read Part 1: income (Social Security, canceled debt, rental, 1099-K)','Read Part 1: adjustments to income','Pub 17 skim: the income chapters','Part 1: redo every missed question','External bank: 40 Part 1 questions on income']},
+ {t:'Part 1: itemized deductions and credits',k:['15 minutes on the numbers sheet','Read Part 1: itemized deductions','Read Part 1: credits (EITC, CTC, AOTC/LLC, dependent care, energy)','Part 1 Study mode: all questions','External bank: 50 questions on deductions and credits','Flashcards: hide known, clear the Part 1 deck']},
+ {t:'Part 1: property, retirement, other taxes, gifts, international',k:['Read Part 1: basis, capital gains, home sale','Read Part 1: retirement (RMDs, 10% exceptions, Roth ordering)','Read Part 1: other taxes, AMT, estimated tax, gift and estate, international','External bank: 60 mixed Part 1 questions','Part 1: “Only questions I’ve missed” until empty']},
+ {t:'Part 1: full simulation',k:['Part 1 Exam mode, all questions, timed','External bank: one full 100-question Part 1 simulation (3.5 hours)','Review every miss and write a one-line rule for each','Readiness gate: 80%+ here and 75%+ externally. If below, move the exam back 2 days']},
+ {t:'Take Part 1, then start Part 3',k:['Morning: numbers sheet plus the Part 1 missed set only','Take Part 1','Evening (light): read Part 3 who may practice and Circular 230 duties'], x:1},
+ {t:'Part 3: Circular 230, preparer rules, POA',k:['Read Pub 230 (Circular 230) subparts A and B in full','Read Part 3: sanctions, preparer penalties, taxpayer penalties','Read Part 3: Form 2848, 8821, CAF, and Pub 947 key pages','Part 3 Study mode: all questions','Flashcards: Part 3 deck']},
+ {t:'Part 3: exams, collection, statutes, e-file',k:['Read Part 3: exams, appeals and courts; collection; statutes','Read Part 3: e-file and taxpayer rights','External bank: one full 100-question Part 3 simulation','Part 3 Exam mode here, then the missed set until empty','Readiness gate check']},
+ {t:'Take Part 3, then start Part 2',k:['Morning: Part 3 numbers table plus the missed set','Take Part 3','Evening (light): read Part 2 entities, due dates, and income and deductions'], x:1},
+ {t:'Part 2: depreciation and dispositions',k:['Read Part 2: depreciation (§179 → bonus → MACRS, conventions)','Read Part 2: dispositions (§1231/1245/1250, §1031, installment)','Work 10 recapture computations by hand','Part 2 Study mode: 25 questions','External bank: 40 questions on property']},
+ {t:'Part 2: partnerships',k:['Read Part 2: partnerships, slowly, with a basis worksheet','Hand-work: formation with liabilities, current vs liquidating distributions','Pub 541 key examples','Part 2 Study mode: the partnership questions plus your missed set','External bank: 40 partnership questions']},
+ {t:'Part 2: C corps and S corps',k:['Read Part 2: C corps (DRD, charity, E&P, §351, redemptions)','Read Part 2: S corps (eligibility, basis ordering, BIG)','Hand-work: S corp stock and debt basis, 3 scenarios','External bank: 60 corporate questions','Flashcards: Part 2 deck']},
+ {t:'Part 2: payroll, plans, trusts, exempt, farm, then simulate',k:['Read Part 2: payroll, plans and fringes, accounting methods','Read Part 2: trusts and estates, exempt orgs, farmers','Part 2 Exam mode: all questions, timed','External bank: one full Part 2 simulation','Readiness gate check. Clear the missed set']},
+ {t:'Take Part 2',k:['Morning: numbers sheet (business and payroll) plus the Part 2 missed set','Take Part 2','Then apply for enrollment on Form 23 once all three parts are passed'], x:1}
+];
+
+const CARDS=[
+ [1,'2025 standard deduction: single / MFJ / HOH','$15,750 / $31,500 / $23,625'],
+ [1,'Additional standard deduction 2025 (65+ or blind)','$1,600 each if married; $2,000 if unmarried'],
+ [1,'Senior deduction 2025','$6,000 per person 65+, 2025–2028; reduced 6% of MAGI over $75k ($150k MFJ). Not MFS; doesn’t reduce AGI'],
+ [1,'No tax on tips: cap and phase-out','Up to $25,000; reduced $100 per $1,000 of MAGI over $150k ($300k MFJ). No MFS; SSN required'],
+ [1,'No tax on overtime: cap','$12,500 ($25,000 MFJ) of the FLSA overtime premium only (the “half” of time-and-a-half)'],
+ [1,'Car loan interest deduction','Up to $10,000; new, U.S.-assembled personal vehicle; loan after 2024; phase-out $100k / $200k MAGI'],
+ [1,'SALT cap 2025','$40,000 ($20,000 MFS); reduced 30% of MAGI over $500k, not below $10,000'],
+ [1,'Child tax credit 2025','$2,200 per child under 17; refundable ACTC up to $1,700; phase-out $200k / $400k'],
+ [1,'Qualifying relative gross income test 2025','Under $5,200'],
+ [1,'Qualifying child age test','Under 19, or under 24 and a full-time student 5 months, or any age if permanently and totally disabled; younger than the taxpayer'],
+ [1,'When can a surviving spouse use QSS?','The 2 years after the year of death, with a dependent child living in the home and no remarriage. The year of death itself is MFJ'],
+ [1,'HOH exception for a parent','A dependent parent doesn’t have to live with the taxpayer. The taxpayer pays more than half the cost of the parent’s home'],
+ [1,'Kiddie tax threshold 2025','Unearned income over $2,700 taxed at the parent’s rate'],
+ [1,'EITC investment income limit 2025','$11,950'],
+ [1,'EITC with no qualifying child: age','25 through 64'],
+ [1,'AOTC vs LLC','AOTC $2,500 per student, 40% refundable, first 4 years. LLC $2,000 per return, nonrefundable, unlimited years'],
+ [1,'Medical expense floor','7.5% of AGI'],
+ [1,'Home mortgage interest limit','$750,000 of acquisition debt ($375,000 MFS); $1M if incurred before Dec 16, 2017'],
+ [1,'Cash gifts to public charities: AGI limit','60%. Appreciated LTCG property at FMV: 30%. Carryforward 5 years'],
+ [1,'§121 home sale exclusion','$250,000 / $500,000 MFJ; owned and used 2 of the last 5 years'],
+ [1,'Basis of inherited property','FMV at date of death (or the alternate valuation date); always long-term'],
+ [1,'Gift basis with a built-in loss','Gain basis = donor’s basis; loss basis = FMV at gift. Selling between the two gives no gain and no loss'],
+ [1,'Wash sale window','30 days before or after the sale (61-day window). Disallowed loss is added to the new shares’ basis'],
+ [1,'RMD beginning age','73 (75 if born 1960 or later); first RMD by April 1 of the next year'],
+ [1,'10% exception only for qualified plans (not IRAs)','Separation from service in or after the year the employee turns 55'],
+ [1,'10% exceptions only for IRAs','First-time homebuyer ($10,000), higher education, health insurance while unemployed'],
+ [1,'Estimated tax safe harbor, high income','110% of prior-year tax if prior-year AGI exceeded $150,000'],
+ [1,'Gift tax annual exclusion 2025','$19,000 per donee; $190,000 to a non-citizen spouse'],
+ [1,'Estate basic exclusion 2025','$13,990,000 ($15M in 2026)'],
+ [1,'FBAR trigger and due date','Aggregate foreign accounts over $10,000 at any time; April 15, auto-extended to Oct 15; filed with FinCEN'],
+ [1,'FEIE 2025','$130,000; bona fide residence or 330 full days of physical presence'],
+ [1,'Substantial presence test','31 days this year AND 183 days = all of this year + ⅓ of last year + ⅙ of the year before'],
+ [2,'§179 limits for 2025','$2,500,000, phased out dollar-for-dollar over $4,000,000. Limited to business taxable income'],
+ [2,'Bonus depreciation 2025','100% for property acquired after Jan 19, 2025 (40% if acquired earlier); can create a loss'],
+ [2,'Mid-quarter convention trigger','More than 40% of the year’s depreciable personal property basis placed in service in Q4'],
+ [2,'Recovery periods for real property','Residential rental 27.5 years; nonresidential 39 years; straight-line, mid-month'],
+ [2,'§1245 recapture','Gain is ordinary up to all depreciation taken'],
+ [2,'Unrecaptured §1250 gain rate','Up to 25% for individuals'],
+ [2,'§1231 lookback period','5 years. Net §1231 gain is ordinary to the extent of unrecaptured net §1231 losses'],
+ [2,'Like-kind exchange deadlines','Identify within 45 days; receive within 180 days or by the return due date, if earlier. Real property only'],
+ [2,'Start-up cost deduction','$5,000, reduced by costs over $50,000; the rest over 180 months'],
+ [2,'Gross receipts test 2025','$31 million average over 3 prior years'],
+ [2,'DRD percentages','Under 20% owned: 50%; 20% to under 80%: 65%; 80%+: 100%'],
+ [2,'C corp charitable limit','10% of taxable income (before charity, DRD, NOL and capital loss carrybacks); 5-year carryforward'],
+ [2,'C corp capital loss','Offsets capital gains only; carry back 3 years, forward 5, as short-term'],
+ [2,'NOL rules (post-2017)','Indefinite carryforward, 80% of taxable income limit, no carryback (farm: 2 years)'],
+ [2,'§351 control test','Transferors of property own at least 80% of voting power and 80% of each other class immediately after'],
+ [2,'Accumulated earnings tax','20%; credit $250,000 ($150,000 for PSCs)'],
+ [2,'S corp eligibility','Up to 100 shareholders; individuals (U.S. citizens or residents), estates and certain trusts; one class of stock'],
+ [2,'Form 2553 deadline','15th day of the 3rd month of the tax year (March 15 for calendar year)'],
+ [2,'S corp stock basis order','Income up, then distributions down, then nondeductible expenses down, then losses down'],
+ [2,'Built-in gains recognition period','5 years after converting from a C corp'],
+ [2,'1065 / 1120-S due date','March 15 (15th day of the 3rd month); extension 6 months'],
+ [2,'Partnership liability decrease','Treated as a cash distribution; gain if it exceeds outside basis'],
+ [2,'When can a partner recognize loss on a distribution?','Only on a liquidating distribution of only cash, unrealized receivables and inventory'],
+ [2,'BBA election out requirements','100 or fewer partners, all eligible (individuals, C corps, S corps, estates of deceased partners)'],
+ [2,'FUTA','6.0% on the first $7,000; up to 5.4% credit; 0.6% net ($42)'],
+ [2,'Monthly vs semiweekly depositor','Lookback period ≤ $50,000 is monthly; more is semiweekly; $100,000 is next day'],
+ [2,'Trust fund recovery penalty','100% of withheld income tax plus the employee FICA share; responsible and willful persons'],
+ [2,'SIMPLE IRA early distribution','25% additional tax in the first 2 years of participation'],
+ [2,'Trust / estate exemptions','Estate $600; simple trust $300; complex trust $100'],
+ [2,'65-day rule','Estates and complex trusts can treat distributions in the first 65 days of the year as made last year'],
+ [2,'990-N / 990-EZ thresholds','990-N: gross receipts normally ≤ $50,000. 990-EZ: receipts < $200,000 and assets < $500,000'],
+ [2,'Farmer estimated tax rule','⅔ of gross income from farming: pay all by Jan 15 or file and pay by March 1'],
+ [3,'EA CE requirement','72 hours per 3-year cycle; at least 16 a year, including 2 of ethics'],
+ [3,'EA application deadline','Form 23 within 1 year of passing the last part; $140'],
+ [3,'Contingent fees allowed (§10.27)','IRS exam of an original return (or an amended return or claim within 120 days of exam notice); claims solely for interest or penalties; judicial proceedings'],
+ [3,'§10.21 knowledge of omission','Promptly advise the client of the error and its consequences. No duty to correct it or tell the IRS'],
+ [3,'§10.29 conflict consent','Informed consent confirmed in writing within a reasonable time, no later than 30 days; keep 36 months'],
+ [3,'§10.30 fee schedule','Honor published fees at least 30 days after the last publication; keep ads 36 months'],
+ [3,'§10.31','A practitioner may not endorse or negotiate a client’s refund check'],
+ [3,'§10.50 sanctions','Censure (public reprimand), suspension, disbarment, monetary penalty'],
+ [3,'§6694(a) / (b)','(a) greater of $1,000 or 50% of fee; (b) greater of $5,000 or 75%'],
+ [3,'§7216 criminal penalty','Misdemeanor: up to $1,000 and/or 1 year'],
+ [3,'Form 2848 future periods','No more than 3 years after the date the IRS receives it'],
+ [3,'Who can be named on Form 2848?','Only individuals eligible to practice (not firms). Form 8821 can name anyone, including a firm'],
+ [3,'Revoking a POA','Write “REVOKE” across the top of page 1 with a current signature and date'],
+ [3,'Third-party designee authority ends','1 year after the return’s due date (without extensions)'],
+ [3,'CDP deadline','30 days after the final notice of intent to levy (or lien notice period); equivalent hearing within 1 year'],
+ [3,'CSED','10 years from assessment'],
+ [3,'ASED','3 years; 6 if omitted gross income is over 25%; unlimited for fraud or no return'],
+ [3,'Refund statute','Later of 3 years from filing or 2 years from payment'],
+ [3,'Tax Court petition deadline','90 days after the notice of deficiency (150 if addressed outside the U.S.)'],
+ [3,'Small tax case limit','$50,000 per tax year, including penalties; not appealable'],
+ [3,'Formal written protest required when','Amount in dispute is over $25,000 for any period'],
+ [3,'Guaranteed vs streamlined installment agreement','Guaranteed: ≤ $10,000, paid within 3 years. Streamlined: ≤ $50,000, paid within 72 months'],
+ [3,'OIC lump-sum payment and fee','20% with the offer; $205 fee (waived for low income); deemed accepted after 24 months'],
+ [3,'Innocent spouse deadline for (b) and (c)','2 years after the first collection activity; equitable relief within the CSED'],
+ [3,'Combined FTF + FTP max per month','5% (FTF is reduced by FTP)'],
+ [3,'Substantial understatement (individual)','Exceeds the greater of 10% of the correct tax or $5,000'],
+ [3,'E-file mandate','Preparers who expect to file 11 or more individual, trust or estate returns'],
+ [3,'Form 8879 retention','3 years from the later of the due date or the IRS received date'],
+ [3,'Preparer must keep returns or a client list','3 years after the close of the return period'],
+ [3,'Third-party summons notice','At least 23 days before the examination date; petition to quash within 20 days'],
+ [3,'Recording an IRS interview','10 days’ advance notice; the taxpayer brings their own equipment'],
+ [3,'CAP vs CDP','CAP is faster with broader issues but no judicial review. CDP allows Tax Court review'],
+ [3,'Who may be a representative under AFSP?','For returns the holder prepared and signed, before exam, customer service and TAS only (not Appeals or Collection)']
+].map(([p,f,b])=>({p,f,b}));
+
+const QS=[
+// ---------- PART 1 ----------
+{p:1,t:'Filing status',q:'Maria’s husband died in March 2025. She has not remarried and has no dependents. What is her most favorable filing status for 2025?',o:['Single','Qualifying surviving spouse','Married filing jointly','Head of household'],a:2,e:'In the year of death the surviving spouse can file a joint return. Qualifying surviving spouse applies only to the 2 following years and requires a dependent child.'},
+{p:1,t:'Filing status',q:'Tom’s wife died in 2024. Tom pays all the costs of the home where he and his 10-year-old dependent son live. He did not remarry. His 2025 filing status is:',o:['Married filing jointly','Qualifying surviving spouse','Head of household','Single'],a:1,e:'QSS is available for the 2 years after the year of death if the taxpayer has a dependent child living with them, pays more than half the cost of the home and hasn’t remarried. It beats HOH.'},
+{p:1,t:'Filing status',q:'Which unmarried taxpayer qualifies for head of household?',o:['Anna, who pays all the cost of a separate apartment for her mother, whom she claims as a dependent','Ben, who lives with his girlfriend’s son but cannot claim him','Carl, who pays 40% of the cost of the home where his dependent daughter lives','Dee, whose 25-year-old non-disabled son earns $30,000 and lives with her'],a:0,e:'A dependent parent need not live with the taxpayer for HOH. The taxpayer must pay more than half the cost of the parent’s home. The others fail the qualifying person or cost test.'},
+{p:1,t:'Filing status',q:'To be “considered unmarried” for head of household, a married taxpayer’s spouse must not have lived in the home during:',o:['Any part of the year','The last 6 months of the year','More than half the year','The last 3 months of the year'],a:1,e:'Considered unmarried requires a separate return, the spouse absent for the last 6 months of the year, payment of more than half the home’s cost, and a qualifying child living there more than half the year.'},
+{p:1,t:'Dependents',q:'Jordan, 23, is a full-time student who lived with his parents all year except while at college. He earned $12,000 and did not provide more than half his own support. Can his parents claim him?',o:['No, he is over 19','No, his income exceeds the gross income limit','Yes, as a qualifying child','Yes, but only as a qualifying relative'],a:2,e:'A full-time student under 24 meets the age test. Time at school counts as a temporary absence. A qualifying child has no gross income test.'},
+{p:1,t:'Dependents',q:'For 2025, a qualifying relative’s gross income must be less than:',o:['$4,700','$5,050','$5,200','$15,750'],a:2,e:'The 2025 qualifying relative gross income limit is $5,200.'},
+{p:1,t:'Dependents',q:'A child lived with her mother 200 days and with her father 165 days. The parents are divorced and the father’s AGI is higher. No Form 8332 was signed. Who may claim the child for the CTC?',o:['The father, because of higher AGI','The mother, as the custodial parent','Either, by agreement','Neither'],a:1,e:'The custodial parent is the one the child lived with for the greater number of nights. AGI breaks ties only when the nights are equal. Without a Form 8332 release, the mother claims the child.'},
+{p:1,t:'Standard deduction',q:'Helen, single, is 66 and blind. Her 2025 standard deduction (not counting the separate senior deduction) is:',o:['$15,750','$17,750','$19,750','$18,950'],a:2,e:'$15,750 + $2,000 (age 65+) + $2,000 (blind) = $19,750. The $6,000 senior deduction is a separate deduction on top of this.'},
+{p:1,t:'OBBBA',q:'Ray and Sue, both 67, file jointly with MAGI of $170,000. Their total 2025 senior deduction is:',o:['$12,000','$10,800','$9,600','$0'],a:2,e:'Each $6,000 is reduced by 6% of MAGI over $150,000: 6% × $20,000 = $1,200. That leaves $4,800 each, $9,600 in total.'},
+{p:1,t:'OBBBA',q:'Which statement about the 2025 deduction for qualified tips is TRUE?',o:['It is an above-the-line deduction that reduces AGI','It is available whether or not the taxpayer itemizes and does not reduce AGI','It is available to married couples filing separately','The tips are also exempt from Social Security and Medicare tax'],a:1,e:'The tips deduction (up to $25,000) is taken after AGI by itemizers and non-itemizers alike. MFS can’t claim it, and FICA still applies to the tips.'},
+{p:1,t:'OBBBA',q:'An hourly employee earns $30 an hour and $45 an hour for 200 FLSA overtime hours in 2025. MAGI is $80,000. The qualified overtime deduction is:',o:['$9,000','$6,000','$3,000','$12,500'],a:2,e:'Only the premium portion counts: the extra $15 an hour × 200 hours = $3,000. The cap of $12,500 doesn’t bind here.'},
+{p:1,t:'OBBBA',q:'Which loan’s interest qualifies for the 2025 car loan interest deduction?',o:['A 2025 loan on a used truck assembled in Michigan','A 2025 lease of a new SUV assembled in Ohio','A 2025 loan secured by a new, U.S.-assembled car for personal use','A 2023 loan on a new U.S.-assembled car'],a:2,e:'The loan must be originated after Dec 31, 2024, to buy a new personal-use vehicle with final assembly in the U.S., secured by the vehicle. Used vehicles and leases don’t qualify.'},
+{p:1,t:'OBBBA',q:'Lena, single, has 2025 MAGI of $300,000. She paid $25,000 of state income tax and $18,000 of property tax. Her SALT deduction is:',o:['$10,000','$40,000','$43,000','$25,000'],a:1,e:'The 2025 SALT cap is $40,000. Her MAGI is under $500,000, so there is no phase-down.'},
+{p:1,t:'OBBBA',q:'Single taxpayer Omar has 2025 MAGI of $550,000 and $60,000 of state and local taxes. His SALT deduction is:',o:['$40,000','$25,000','$10,000','$60,000'],a:1,e:'The cap is reduced by 30% × ($550,000 − $500,000) = $15,000. $40,000 − $15,000 = $25,000, which is above the $10,000 floor.'},
+{p:1,t:'Credits',q:'The maximum 2025 child tax credit per qualifying child, and its maximum refundable portion, are:',o:['$2,000 / $1,700','$2,200 / $1,700','$2,200 / $2,200','$2,000 / $1,400'],a:1,e:'OBBBA raised the CTC to $2,200 for 2025. The refundable ACTC is capped at $1,700.'},
+{p:1,t:'Credits',q:'The Garcias’ son turned 17 in November 2025 and is their dependent. They may claim:',o:['The $2,200 child tax credit','The $500 credit for other dependents','No credit','The child tax credit, prorated'],a:1,e:'The CTC requires the child to be under 17 at the end of the year. A 17-year-old dependent qualifies for the $500 credit for other dependents.'},
+{p:1,t:'Credits',q:'Which statement about education credits is CORRECT?',o:['The lifetime learning credit is $2,000 per student','The AOTC is 40% refundable and limited to 4 tax years per student','Both credits can be claimed for the same student in the same year','The AOTC is available for graduate school'],a:1,e:'AOTC: $2,500 per student, 40% refundable, first 4 years of postsecondary education, 4 tax years max. LLC is $2,000 per return. You can’t claim both for the same student in one year.'},
+{p:1,t:'Credits',q:'A 2025 EITC claimant with no qualifying children must be:',o:['At least 19','Between 25 and 64','Under 65 only','Between 21 and 67'],a:1,e:'Without a qualifying child, the taxpayer (or spouse) must be at least 25 and under 65, live in the U.S. more than half the year, and not be a dependent.'},
+{p:1,t:'Credits',q:'The Lees have two children in daycare and paid $9,000 in 2025. The maximum expenses eligible for the child and dependent care credit are:',o:['$3,000','$5,000','$6,000','$9,000'],a:2,e:'The expense limit is $3,000 for one qualifying person and $6,000 for two or more. The credit is 20–35% of that.'},
+{p:1,t:'Income',q:'Which is INCLUDED in gross income?',o:['Child support received','Alimony received under a 2021 divorce decree','A scholarship used for room and board','Life insurance paid because of the insured’s death'],a:2,e:'Scholarship amounts used for room and board are taxable. Child support, post-2018 alimony and death benefits are excluded.'},
+{p:1,t:'Income',q:'Kiddie tax: a 15-year-old has $5,000 of interest income and no earned income in 2025. How much is taxed at the parents’ rate?',o:['$5,000','$3,650','$2,300','$0'],a:2,e:'Net unearned income over $2,700 ($1,350 standard deduction + $1,350 at the child’s rate) is taxed at the parents’ rate: $5,000 − $2,700 = $2,300.'},
+{p:1,t:'Income',q:'The maximum percentage of Social Security benefits that can be included in taxable income is:',o:['50%','75%','85%','100%'],a:2,e:'Up to 85% of benefits can be taxable, once provisional income exceeds $34,000 (single) or $44,000 (MFJ).'},
+{p:1,t:'Income',q:'A recreational gambler had $8,000 of winnings and $11,000 of losses in 2025 and itemizes. The deductible losses are:',o:['$11,000','$8,000','$7,200','$0'],a:1,e:'For 2025, losses are deductible up to winnings as an itemized deduction. The 90% limitation starts in 2026.'},
+{p:1,t:'Income',q:'A taxpayer rents a vacation home 12 days in 2025 for $6,000 and uses it personally 40 days. How is the rent treated?',o:['Fully taxable, with expenses deductible','Excluded from income, and no rental expenses are deductible','Taxable, with expenses limited to rent','Taxable as passive income'],a:1,e:'If a dwelling unit used as a residence is rented fewer than 15 days, the rent is excluded and no rental expenses are deducted (§280A(g)).'},
+{p:1,t:'Property',q:'A married couple filing jointly sells their main home of 10 years for a $620,000 gain. Both meet the ownership and use tests. Taxable gain is:',o:['$0','$120,000','$370,000','$620,000'],a:1,e:'MFJ can exclude up to $500,000 under §121. $620,000 − $500,000 = $120,000 taxable.'},
+{p:1,t:'Property',q:'Jamal has a $10,000 net capital loss in 2025 and files single. He deducts and carries forward:',o:['$10,000 now','$3,000 now; $7,000 carryforward','$1,500 now; $8,500 carryforward','$3,000 now; the rest expires'],a:1,e:'Net capital losses offset up to $3,000 of ordinary income ($1,500 MFS). The remainder carries forward indefinitely and keeps its character.'},
+{p:1,t:'Property',q:'Kim sold stock at a $4,000 loss on Dec 10 and bought the same stock on Dec 28. Which is TRUE?',o:['The loss is deductible in 2025','The loss is disallowed and added to the new shares’ basis','The loss is disallowed permanently','The loss becomes ordinary'],a:1,e:'A repurchase within 30 days is a wash sale. The loss is deferred by adding it to the basis of the replacement shares, and the holding period tacks.'},
+{p:1,t:'Property',q:'Dad gave Ana stock with a basis of $10,000 and FMV of $7,000 at the gift. Ana sold it for $8,000. Her gain or loss is:',o:['$2,000 loss','$1,000 gain','$1,000 loss','No gain or loss'],a:3,e:'Dual basis: the gain basis is $10,000 and the loss basis is $7,000. A sale between the two produces no gain and no loss.'},
+{p:1,t:'Property',q:'Inherited property generally has a basis equal to:',o:['The decedent’s adjusted basis','FMV at the date of death (or the alternate valuation date)','The lower of the decedent’s basis or FMV','FMV on the date distributed'],a:1,e:'Under §1014, the basis is stepped up (or down) to FMV at death or the alternate valuation date, and the holding period is automatically long-term.'},
+{p:1,t:'Retirement',q:'Sara, single, is covered by a 401(k) and has 2025 MAGI of $95,000. Which is TRUE about a $7,000 traditional IRA contribution?',o:['Fully deductible','Partially deductible','Not deductible, but she may make a nondeductible contribution','Not allowed at all'],a:2,e:'The 2025 phase-out for a covered single filer is $79,000–$89,000. At $95,000 there’s no deduction, but nondeductible contributions are allowed (Form 8606).'},
+{p:1,t:'Retirement',q:'Which is an exception to the 10% early distribution tax for IRAs but NOT for 401(k) plans?',o:['Disability','Qualified first-time homebuyer, up to $10,000','Death','IRS levy'],a:1,e:'The first-time homebuyer, higher education and unemployed health insurance exceptions apply only to IRAs. Disability, death and levy apply to both.'},
+{p:1,t:'Retirement',q:'Which exception applies to a 401(k) but NOT to an IRA?',o:['Medical expenses over 7.5% of AGI','Separation from service in or after the year the employee turns 55','Substantially equal periodic payments','Birth or adoption, up to $5,000'],a:1,e:'The age-55 separation from service exception applies only to qualified employer plans.'},
+{p:1,t:'Retirement',q:'For someone born in 1955, required minimum distributions begin at age:',o:['70½','72','73','75'],a:2,e:'SECURE 2.0 sets the RMD age at 73 for those born 1951–1959, and 75 for those born 1960 or later.'},
+{p:1,t:'Retirement',q:'The 2025 HSA contribution limit for family HDHP coverage, for a 56-year-old, is:',o:['$8,550','$9,550','$4,300','$8,300'],a:1,e:'The family limit is $8,550 plus the $1,000 catch-up at 55+, so $9,550.'},
+{p:1,t:'Itemized',q:'AGI is $60,000 and unreimbursed qualified medical expenses are $7,000. The medical deduction is:',o:['$7,000','$2,500','$1,000','$0'],a:1,e:'Only the amount over 7.5% of AGI counts: $7,000 − $4,500 = $2,500.'},
+{p:1,t:'Itemized',q:'Stock held 3 years (basis $2,000, FMV $10,000) is donated to a public charity. The deduction and AGI limit are:',o:['$2,000; 50%','$10,000; 30%','$10,000; 60%','$2,000; 30%'],a:1,e:'Long-term capital gain property given to a public charity is deductible at FMV, limited to 30% of AGI, with a 5-year carryforward.'},
+{p:1,t:'Itemized',q:'Interest on a home equity loan used to pay off credit cards in 2025 is:',o:['Fully deductible up to $100,000 of debt','Deductible only if the total debt is under $750,000','Not deductible','Deductible as investment interest'],a:2,e:'Home equity interest is deductible only if the proceeds were used to buy, build or substantially improve the home securing the loan. Paying off personal debt makes it personal interest.'},
+{p:1,t:'Other taxes',q:'Prior-year AGI was $180,000 and prior-year tax was $30,000. To avoid the 2025 estimated tax penalty using the prior-year safe harbor, total timely payments must be at least:',o:['$27,000','$30,000','$33,000','90% of 2025 tax'],a:2,e:'If prior-year AGI exceeded $150,000, the safe harbor is 110% of prior-year tax: $33,000.'},
+{p:1,t:'Other taxes',q:'Net investment income tax thresholds (MAGI) are:',o:['$200,000 single; $250,000 MFJ; $125,000 MFS','$250,000 for all filers','Indexed annually for inflation','$150,000 single; $300,000 MFJ'],a:0,e:'NIIT of 3.8% applies above $200,000 (single or HOH), $250,000 (MFJ or QSS) and $125,000 (MFS). These thresholds aren’t indexed.'},
+{p:1,t:'Gift & estate',q:'In 2025, Mia gives her nephew $30,000, and her husband agrees to split the gift. Which is TRUE?',o:['No Form 709 is required','A Form 709 must be filed to elect gift splitting','Only Mia owes gift tax','The gift is $11,000 over the exclusion'],a:1,e:'With splitting, each spouse is treated as giving $15,000, which is under the $19,000 exclusion. But electing to split requires filing Form 709.'},
+{p:1,t:'Gift & estate',q:'Which transfer is NOT a taxable gift, regardless of amount?',o:['Cash to an adult child','Tuition paid directly to a university for a grandchild','A deposit to a grandchild’s 529 plan','Forgiving a friend’s loan'],a:1,e:'Tuition paid directly to an educational institution (and medical care paid directly to a provider) is excluded without limit under §2503(e).'},
+{p:1,t:'International',q:'An FBAR must be filed when a U.S. person’s foreign financial accounts:',o:['Exceed $50,000 at year end','Exceed $10,000 in aggregate at any time during the year','Exceed $10,000 in any single account at year end','Earn more than $1,000 of interest'],a:1,e:'FinCEN 114 is required if the aggregate maximum value exceeds $10,000 at any time during the calendar year.'},
+{p:1,t:'International',q:'The maximum 2025 foreign earned income exclusion is:',o:['$126,500','$130,000','$120,000','$150,000'],a:1,e:'The 2025 FEIE is $130,000 per qualifying individual.'},
+{p:1,t:'International',q:'Under the substantial presence test, a person present 120 days in 2025, 120 days in 2024 and 120 days in 2023 is:',o:['A resident (360 days)','A resident (180 days)','Not a resident (180 days < 183)','Not a resident (fewer than 31 days)'],a:2,e:'120 + ⅓(120) + ⅙(120) = 120 + 40 + 20 = 180. That’s under 183, so not a resident.'},
+
+// ---------- PART 2 ----------
+{p:2,t:'C corporations',q:'A C corporation owns 30% of a domestic corporation that paid it a $100,000 dividend. Ignoring the taxable income limit, its dividends received deduction is:',o:['$50,000','$65,000','$100,000','$80,000'],a:1,e:'Ownership of 20% to under 80% gives a 65% DRD.'},
+{p:2,t:'C corporations',q:'A C corp has taxable income of $500,000 before its charitable deduction, DRD and NOL carrybacks. It gave $70,000 to charity. Its 2025 charitable deduction is:',o:['$70,000','$50,000','$35,000','$25,000'],a:1,e:'The limit is 10% of taxable income computed without the charitable deduction, DRD and carrybacks: $50,000. The $20,000 excess carries forward 5 years.'},
+{p:2,t:'C corporations',q:'A C corp has a $12,000 net capital loss in 2025. It may:',o:['Deduct $3,000 against ordinary income','Carry it back 3 years and forward 5 years as a short-term capital loss','Carry it forward indefinitely','Deduct it in full'],a:1,e:'Corporations can’t deduct net capital losses against ordinary income. They carry back 3 and forward 5 years, as short-term, against capital gains only.'},
+{p:2,t:'C corporations',q:'An NOL arising in 2025 for a non-farm C corp:',o:['Is carried back 2 years','Is carried forward indefinitely, offsetting up to 80% of taxable income','Is carried forward 20 years with no limit','Is carried back 5 years'],a:1,e:'Post-2017 NOLs carry forward indefinitely and are limited to 80% of taxable income. Only farming losses can be carried back (2 years).'},
+{p:2,t:'C corporations',q:'Alex transfers land (basis $40,000, FMV $100,000) to a new corporation for 70% of its stock. Beth contributes services worth $43,000 for the other 30%. Alex recognizes:',o:['No gain','$60,000 gain','$18,000 gain','$42,000 gain'],a:1,e:'§351 requires transferors of property to control 80%. Stock issued for services doesn’t count, so Alex alone has 70% and §351 fails. He recognizes $100,000 − $40,000 = $60,000. Beth has $43,000 of ordinary income.'},
+{p:2,t:'C corporations',q:'A corporation distributes land (basis $20,000, FMV $50,000) to a shareholder. It has ample E&P. The corporation:',o:['Recognizes no gain','Recognizes a $30,000 gain','Recognizes a $50,000 gain','Recognizes gain only if the shareholder owns more than 50%'],a:1,e:'Under §311(b), a corporation recognizes gain on distributing appreciated property as if it were sold. The shareholder has a $50,000 dividend.'},
+{p:2,t:'C corporations',q:'The accumulated earnings credit for a non-PSC C corporation is:',o:['$150,000','$250,000','$500,000','$100,000'],a:1,e:'The minimum accumulated earnings credit is $250,000 ($150,000 for personal service corporations). The AET rate is 20%.'},
+{p:2,t:'C corporations',q:'A calendar-year C corporation’s 2025 Form 1120 is due, and can be extended to:',o:['March 15; Sept 15','April 15; Oct 15','April 15; Sept 15','May 15; Nov 15'],a:1,e:'Form 1120 is due the 15th day of the 4th month (April 15) with a 6-month extension on Form 7004 (Oct 15).'},
+{p:2,t:'S corporations',q:'Which shareholder would make a corporation INELIGIBLE for S status?',o:['An estate','A grantor trust','A partnership','A resident alien individual'],a:2,e:'Partnerships, corporations and nonresident aliens can’t hold S stock. Estates, certain trusts and resident aliens can.'},
+{p:2,t:'S corporations',q:'A calendar-year corporation wants S status effective Jan 1, 2026. Form 2553 must be filed no later than:',o:['Dec 31, 2025','Jan 31, 2026','March 15, 2026','April 15, 2026'],a:2,e:'The election must be made by the 15th day of the 3rd month of the tax year it is to take effect (or during the prior year).'},
+{p:2,t:'S corporations',q:'Pat’s beginning S stock basis is $12,000. 2025 items: ordinary loss $9,000, tax-exempt income $1,000, distributions $6,000. No debt basis. Pat’s deductible loss is:',o:['$9,000','$7,000','$6,000','$3,000'],a:1,e:'Order: add income ($12,000 + $1,000 = $13,000), subtract distributions ($7,000), then losses. Pat deducts $7,000 and $2,000 is suspended.'},
+{p:2,t:'S corporations',q:'An S corporation that was formerly a C corp sells an asset with built-in gain. The built-in gains tax applies if the sale occurs within:',o:['3 years','5 years','10 years','7 years'],a:1,e:'The §1374 recognition period is 5 years after the S election takes effect. The tax is at 21%.'},
+{p:2,t:'S corporations',q:'Health insurance premiums an S corporation pays for a 2% shareholder-employee are:',o:['Excluded from the shareholder’s wages','Included in W-2 box 1 wages, and the shareholder may deduct them as SE health insurance','Treated as a distribution','Nondeductible by the corporation'],a:1,e:'The S corp deducts them as wages (box 1, not subject to FICA if under a plan). The shareholder claims the self-employed health insurance deduction.'},
+{p:2,t:'S corporations',q:'An S election terminates for excess passive investment income when passive investment income exceeds 25% of gross receipts for:',o:['1 year','3 consecutive years while the corporation has accumulated C corp E&P','5 consecutive years','3 consecutive years, even with no E&P'],a:1,e:'Termination requires 3 consecutive years of passive investment income over 25% of gross receipts AND accumulated E&P from C corp years at the end of each year.'},
+{p:2,t:'Partnerships',q:'Dana contributes land (basis $20,000, FMV $50,000) to a partnership for a 25% interest. Dana’s gain and outside basis are:',o:['$30,000 gain; $50,000 basis','No gain; $20,000 basis','No gain; $50,000 basis','$30,000 gain; $20,000 basis'],a:1,e:'§721: no gain on a contribution of property. Outside basis equals the adjusted basis contributed ($20,000). The partnership’s basis in the land is also $20,000.'},
+{p:2,t:'Partnerships',q:'Eli contributes a building (basis $40,000) subject to a $60,000 mortgage, which the partnership assumes, for a 25% interest. Eli recognizes:',o:['No gain','$5,000 gain','$20,000 gain','$45,000 gain'],a:1,e:'Basis = $40,000 − $60,000 relief + $15,000 (25% share of the liability) = −$5,000. Basis can’t go below zero, so Eli recognizes $5,000 of gain and has $0 basis.'},
+{p:2,t:'Partnerships',q:'Which statement about guaranteed payments is TRUE?',o:['They are not subject to self-employment tax','They are taxable to the partner only if the partnership has profit','They are ordinary income and SE income to the partner even if the partnership has a loss','They are treated as distributions'],a:2,e:'Guaranteed payments are determined without regard to partnership income. They are deductible by the partnership and are ordinary income and SE income to the recipient.'},
+{p:2,t:'Partnerships',q:'Fran’s outside basis is $10,000. In a current (non-liquidating) distribution she gets $4,000 cash and land with partnership basis $9,000 and FMV $12,000. Her basis in the land is:',o:['$9,000','$12,000','$6,000','$10,000'],a:2,e:'Cash first reduces her basis to $6,000. The property takes the partnership’s basis ($9,000), capped at her remaining outside basis, so $6,000. No gain.'},
+{p:2,t:'Partnerships',q:'A partner can recognize a LOSS on a partnership distribution only when:',o:['Any current distribution is less than basis','A liquidating distribution consists solely of cash, unrealized receivables and inventory','The partner receives property worth less than its basis','The partnership has an overall loss'],a:1,e:'Loss is recognized only in liquidation, and only if the partner receives nothing but cash, unrealized receivables and inventory. Otherwise the remaining basis goes to the other property.'},
+{p:2,t:'Partnerships',q:'Which partnership may elect out of the BBA centralized audit regime?',o:['50 partners, one of which is an LLC taxed as a partnership','80 partners, all individuals and S corporations','150 individual partners','10 partners, one a grantor trust'],a:1,e:'Election out requires 100 or fewer partners, all eligible: individuals, C corps, S corps (counting their shareholders), foreign entities treated as C corps, and estates of deceased partners. Partnerships and trusts are ineligible.'},
+{p:2,t:'Partnerships',q:'A partnership whose partners have different tax years determines its tax year by testing first for:',o:['Least aggregate deferral','The principal partners’ tax year','The majority interest tax year','Calendar year'],a:2,e:'The order is the majority interest tax year (partners owning more than 50%), then all principal partners’ year (5%+ partners), then least aggregate deferral.'},
+{p:2,t:'Partnerships',q:'A partnership’s liabilities increase, raising a partner’s share of them by $8,000. The partner’s outside basis:',o:['Is unchanged','Increases by $8,000','Decreases by $8,000','Increases only if the partner guaranteed the debt'],a:1,e:'Under §752(a), an increase in a partner’s share of liabilities is treated as a cash contribution, which increases basis.'},
+{p:2,t:'Depreciation',q:'For tax years beginning in 2025, the maximum §179 deduction and the phase-out threshold are:',o:['$1,250,000 / $3,130,000','$2,500,000 / $4,000,000','$1,220,000 / $3,050,000','$2,000,000 / $5,000,000'],a:1,e:'OBBBA raised §179 to $2,500,000 with a dollar-for-dollar phase-out over $4,000,000, effective for property placed in service in tax years beginning after 2024.'},
+{p:2,t:'Depreciation',q:'A business has $30,000 of business taxable income before §179 and buys $80,000 of equipment. What is the maximum §179 deduction for 2025?',o:['$80,000','$30,000','$0','$2,500,000'],a:1,e:'§179 is limited to taxable income from the active conduct of a trade or business. $50,000 carries forward. Bonus depreciation could cover the rest and create a loss.'},
+{p:2,t:'Depreciation',q:'Equipment acquired and placed in service in August 2025 (with no binding contract before Jan 20, 2025) qualifies for bonus depreciation of:',o:['40%','60%','80%','100%'],a:3,e:'OBBBA permanently restored 100% bonus depreciation for property acquired after Jan 19, 2025. It applies unless the taxpayer elects out.'},
+{p:2,t:'Depreciation',q:'The mid-quarter convention must be used when:',o:['Real property is placed in service in Q4','More than 40% of the depreciable basis of personal property placed in service in the year is placed in service in Q4','Any property is placed in service in the last month','The business has a short tax year'],a:1,e:'The test excludes real property and amounts expensed under §179. If more than 40% falls in the last 3 months, all personal property placed in service that year uses mid-quarter.'},
+{p:2,t:'Depreciation',q:'A residential rental building is depreciated over:',o:['39 years, mid-month','27.5 years, mid-month, straight-line','27.5 years, half-year','40 years, straight-line'],a:1,e:'Residential rental property uses 27.5 years, straight-line, mid-month. Nonresidential real property uses 39 years.'},
+{p:2,t:'Dispositions',q:'Equipment cost $50,000. Depreciation taken was $30,000, and it sold for $45,000. The character of the gain is:',o:['$25,000 §1231','$25,000 ordinary (§1245)','$15,000 ordinary; $10,000 §1231','$30,000 ordinary'],a:1,e:'Adjusted basis is $20,000, so the gain is $25,000. §1245 recapture is the lesser of the gain or the depreciation taken ($30,000). All $25,000 is ordinary.'},
+{p:2,t:'Dispositions',q:'An individual sells a rental building at a $70,000 gain. Straight-line depreciation taken was $40,000. How is the gain taxed?',o:['$70,000 at LTCG rates','$40,000 ordinary; $30,000 LTCG','$40,000 at up to 25%; $30,000 at regular LTCG rates','$70,000 ordinary'],a:2,e:'For individuals, straight-line depreciation on real property is unrecaptured §1250 gain, taxed at up to 25%. The rest is §1231 gain (LTCG if net).'},
+{p:2,t:'Dispositions',q:'In a like-kind exchange, the replacement property must be identified within ___ days and received within ___ days.',o:['30; 90','45; 180','60; 180','45; 365'],a:1,e:'45 days to identify and 180 days (or the return due date with extensions, if earlier) to receive. Only real property qualifies after 2017.'},
+{p:2,t:'Dispositions',q:'A 2025 net §1231 gain of $20,000 follows a $12,000 net §1231 loss deducted in 2022 (no gains since). The 2025 gain is:',o:['$20,000 LTCG','$12,000 ordinary; $8,000 LTCG','$20,000 ordinary','$8,000 ordinary; $12,000 LTCG'],a:1,e:'The 5-year lookback recaptures net §1231 gain as ordinary to the extent of unrecaptured net §1231 losses: $12,000 ordinary, $8,000 long-term capital gain.'},
+{p:2,t:'Dispositions',q:'Under the installment method, depreciation recapture is:',o:['Recognized as payments are received','Recognized entirely in the year of sale','Excluded','Recognized in the final year'],a:1,e:'All §1245 and §1250 ordinary recapture is recognized in the year of sale, regardless of payments. Only the remaining gain is reported on the installment method.'},
+{p:2,t:'Business deductions',q:'A business incurs $53,000 of start-up costs and begins operating July 1, 2025. Its 2025 start-up deduction is (rounded):',o:['$5,000','$2,000 + $1,700 amortization','$53,000','$2,000'],a:1,e:'$5,000 − ($53,000 − $50,000) = $2,000 immediate. The remaining $51,000 ÷ 180 × 6 months ≈ $1,700. Total ≈ $3,700.'},
+{p:2,t:'Business deductions',q:'Which expense is 100% deductible?',o:['Client meals at a restaurant','Tickets to a ballgame with a client','A holiday party for all employees','Country club dues'],a:2,e:'Recreational events primarily for employees, such as holiday parties and picnics, are 100% deductible. Client meals are 50%. Entertainment and club dues are nondeductible.'},
+{p:2,t:'Business deductions',q:'The maximum deduction for business gifts to one recipient in a year is:',o:['$25','$50','$75','$100'],a:0,e:'§274(b) limits business gift deductions to $25 per recipient per year. Incidental costs such as engraving and shipping aren’t counted.'},
+{p:2,t:'Accounting methods',q:'For 2025, a C corporation may use the cash method if its average annual gross receipts for the prior 3 years do not exceed:',o:['$5 million','$25 million','$30 million','$31 million'],a:3,e:'The §448(c) gross receipts test is $31 million for 2025 (indexed). Tax shelters can’t use the cash method regardless.'},
+{p:2,t:'Payroll',q:'Net FUTA tax per employee earning over $7,000, assuming the full state credit, is:',o:['$420','$42','$378','$0'],a:1,e:'6.0% × $7,000 = $420, less the 5.4% credit ($378), leaves 0.6% = $42.'},
+{p:2,t:'Payroll',q:'An employer’s total Form 941 tax in the lookback period was $48,000. For 2025 it is a:',o:['Semiweekly depositor','Monthly depositor','Quarterly payer','Next-day depositor'],a:1,e:'If the lookback period total is $50,000 or less, the employer is a monthly depositor. The $100,000 next-day rule can still apply on any day.'},
+{p:2,t:'Payroll',q:'The trust fund recovery penalty equals 100% of the unpaid:',o:['Employer and employee FICA and FUTA','Withheld income tax and the employee share of FICA','Employer share of FICA','All federal employment taxes plus penalties'],a:1,e:'The §6672 TFRP covers trust fund taxes only: income tax withheld and the employees’ share of Social Security and Medicare. It applies to responsible persons who willfully fail to pay.'},
+{p:2,t:'Payroll',q:'The IRS’s three categories of evidence for worker classification are:',o:['Hours, pay and location','Behavioral control, financial control, and relationship of the parties','Training, tools and tenure','Contract, invoices and 1099s'],a:1,e:'The IRS groups the common-law factors into behavioral control, financial control and the type of relationship. Form SS-8 requests a determination.'},
+{p:2,t:'Retirement plans',q:'The maximum 2025 SEP contribution for an employee earning $300,000 is:',o:['$75,000','$70,000','$69,000','$23,500'],a:1,e:'25% of compensation ($75,000) is capped at the §415(c) limit of $70,000 for 2025.'},
+{p:2,t:'Retirement plans',q:'A SIMPLE IRA distribution taken within 2 years of first participation, before 59½, faces an additional tax of:',o:['10%','20%','25%','No additional tax'],a:2,e:'The 10% early distribution tax becomes 25% for SIMPLE IRA distributions in the first 2 years of participation.'},
+{p:2,t:'Trusts & estates',q:'The personal exemption on Form 1041 for a complex trust is:',o:['$600','$300','$100','$0'],a:2,e:'Estates get $600, simple trusts $300 and complex trusts $100.'},
+{p:2,t:'Trusts & estates',q:'The 65-day election allows:',o:['An estate to file late','A complex trust or estate to treat distributions made in the first 65 days of the year as made in the prior year','Beneficiaries to defer income 65 days','A simple trust to accumulate income'],a:1,e:'§663(b) lets estates and complex trusts treat distributions made within 65 days after year end as made on the last day of the prior year.'},
+{p:2,t:'Trusts & estates',q:'Form 706 for a decedent who died on March 10, 2025 is due (without extension):',o:['April 15, 2026','Dec 10, 2025','Sept 10, 2025','March 10, 2026'],a:1,e:'The estate tax return is due 9 months after death. A 6-month extension to file is available on Form 4768.'},
+{p:2,t:'Exempt orgs',q:'An exempt organization with gross receipts normally of $45,000 should file:',o:['Form 990','Form 990-EZ','Form 990-N (e-Postcard)','Nothing'],a:2,e:'Organizations with gross receipts normally $50,000 or less may file the 990-N. Failing to file for 3 consecutive years automatically revokes exemption.'},
+{p:2,t:'Farmers',q:'A farmer with two-thirds of gross income from farming avoids estimated tax penalties by paying all 2025 tax by ___ or by filing and paying by ___.',o:['Jan 15, 2026; March 1, 2026','April 15, 2026; June 15, 2026','Dec 31, 2025; April 15, 2026','Jan 31, 2026; March 15, 2026'],a:0,e:'Qualified farmers make one payment by Jan 15, or file the return and pay in full by March 1.'},
+{p:2,t:'Business deductions',q:'For 2025, domestic research and experimental expenditures are:',o:['Amortized over 5 years','Amortized over 15 years','Deductible currently under §174A','Not deductible'],a:2,e:'OBBBA added §174A, restoring immediate expensing of domestic R&E for tax years beginning after Dec 31, 2024. Foreign R&E is still amortized over 15 years.'},
+
+// ---------- PART 3 ----------
+{p:3,t:'Who may practice',q:'Which individual may represent a taxpayer before the IRS Office of Appeals?',o:['An AFSP Record of Completion holder who prepared the return','An enrolled agent','An unenrolled preparer with a PTIN','A Form 8821 designee'],a:1,e:'EAs, attorneys and CPAs have unlimited practice rights. AFSP holders can represent only before exam, customer service and TAS, for returns they prepared. An 8821 designee only receives information.'},
+{p:3,t:'Who may practice',q:'Which is NOT a requirement for an EA to keep active status?',o:['72 CE hours each 3-year cycle','A minimum of 16 CE hours each year, including 2 of ethics','An annual PTIN renewal','A recertification exam every 3 years'],a:3,e:'There’s no recertification exam. EAs renew on Form 8554 every 3 years, complete CE, and renew their PTIN every year.'},
+{p:3,t:'Who may practice',q:'An EA whose SSN ends in 8 must apply to renew enrollment during:',o:['Nov 1, 2025 – Jan 31, 2026','Nov 1, 2026 – Jan 31, 2027','Nov 1, 2024 – Jan 31, 2025','Any time during 2027'],a:1,e:'SSNs ending 7, 8 or 9 (or no SSN) renew from Nov 1, 2026 to Jan 31, 2027. 0–3 renewed for the cycle starting 2025, and 4–6 for the one starting 2026.'},
+{p:3,t:'Who may practice',q:'After passing the final SEE part, a candidate must apply for enrollment within:',o:['90 days','6 months','1 year','3 years'],a:2,e:'Apply on Form 23 within 1 year of the date the last part was passed. Each part’s score carries over for 3 years.'},
+{p:3,t:'Circular 230',q:'An EA discovers that a client’s prior-year return, prepared by someone else, omitted income. Under §10.21 the EA must:',o:['File an amended return','Notify the IRS','Promptly advise the client of the omission and its consequences','Withdraw from the engagement'],a:2,e:'§10.21 requires promptly advising the client of the noncompliance, error or omission and its consequences. There is no duty to correct it or tell the IRS.'},
+{p:3,t:'Circular 230',q:'Under §10.27, a contingent fee is permitted for:',o:['Preparing an original Form 1040','Representing a client in an IRS examination of an original return','Preparing an amended return filed 200 days after an exam notice','Tax planning advice'],a:1,e:'Contingent fees are allowed for IRS exams of original returns, amended returns or claims filed within 120 days of receiving written exam notice, claims solely about interest or penalties, and judicial proceedings.'},
+{p:3,t:'Circular 230',q:'A client in a fee dispute asks for their records back. Under §10.28 the practitioner must:',o:['Keep everything until paid','Return the client’s records necessary to comply with federal tax obligations, though copies may be kept','Return only the practitioner’s work product','Return records only if state law requires it'],a:1,e:'Client records must be returned promptly even during a fee dispute. Only the practitioner’s own work product can be withheld pending payment where state law allows.'},
+{p:3,t:'Circular 230',q:'Written informed consent to a conflict of interest must be obtained within a reasonable period, at most ___ days, and kept for ___ months.',o:['10; 12','30; 36','60; 24','30; 12'],a:1,e:'Under §10.29, consent must be confirmed in writing within a reasonable period after the informed consent, no later than 30 days. The practitioner keeps it for 36 months after the representation ends.'},
+{p:3,t:'Circular 230',q:'A practitioner who publishes a fixed fee schedule must charge no more than those fees for at least:',o:['30 days after the last date the schedule is published','90 days','1 year','The calendar year'],a:0,e:'§10.30(b) requires the published fees to be honored for at least 30 calendar days after the last publication.'},
+{p:3,t:'Circular 230',q:'Under §10.31, a practitioner may:',o:['Endorse a client’s refund check to collect fees','Direct a client’s refund into the practitioner’s account','Neither endorse nor otherwise negotiate a client’s federal tax refund check','Cash the check with the client’s written consent'],a:2,e:'A practitioner who prepares returns may not endorse or otherwise negotiate any check issued to a client for a federal tax liability, including by electronic means.'},
+{p:3,t:'Circular 230',q:'Under §10.34, a practitioner preparing a return:',o:['Must verify all client information with documents','May rely in good faith on client information without verification, but must make reasonable inquiries if it appears incorrect or incomplete','Must audit the client’s books','May ignore implications of facts the client provides'],a:1,e:'Good-faith reliance without verification is allowed, but practitioners can’t ignore the implications of information they have, and must inquire when it seems incorrect, inconsistent or incomplete.'},
+{p:3,t:'Circular 230',q:'If records requested by the IRS are not in the practitioner’s possession, §10.20 requires the practitioner to:',o:['Ignore the request','Promptly notify the IRS and provide any information they have about who possesses the records','Subpoena the records','Get them within 10 days'],a:1,e:'The practitioner must promptly notify the requesting IRS officer and give any information they know about the identity of anyone who may have possession or control of the records.'},
+{p:3,t:'Sanctions',q:'A public reprimand of a practitioner under Circular 230 is called:',o:['Suspension','Disbarment','Censure','Monetary penalty'],a:2,e:'Censure is a public reprimand. Other sanctions are suspension, disbarment and monetary penalties.'},
+{p:3,t:'Sanctions',q:'Which is NOT disreputable conduct under §10.51?',o:['Willfully failing to e-file returns when required','Giving a false opinion recklessly','Charging a contingent fee for representing a client in an exam of an original return','Willfully disclosing return information without authorization'],a:2,e:'Contingent fees for IRS exams of original returns are expressly allowed by §10.27. The others are listed in §10.51.'},
+{p:3,t:'Sanctions',q:'A disbarred practitioner may petition for reinstatement after:',o:['1 year','3 years','5 years','Never'],a:2,e:'A disbarred practitioner may seek reinstatement after 5 years.'},
+{p:3,t:'Preparer penalties',q:'A preparer takes an undisclosed position without substantial authority and earns a $1,500 fee. The §6694(a) penalty is:',o:['$750','$1,000','$1,500','$5,000'],a:1,e:'The greater of $1,000 or 50% of income derived ($750) is $1,000.'},
+{p:3,t:'Preparer penalties',q:'A position with a reasonable basis avoids the §6694(a) penalty if:',o:['It is never disclosed','It is adequately disclosed (for example on Form 8275)','The client signs a waiver','It has a 10% chance of success'],a:1,e:'Undisclosed positions need substantial authority. Disclosed positions need only a reasonable basis (except tax shelters and reportable transactions, which need “more likely than not”).'},
+{p:3,t:'Preparer penalties',q:'The criminal penalty under §7216 for knowingly or recklessly disclosing return information is up to:',o:['$250 per disclosure','$1,000 fine and/or 1 year in prison','$10,000 and 5 years','$100,000'],a:1,e:'§7216 is a misdemeanor: up to $1,000 and/or 1 year. The civil §6713 penalty is $250 per disclosure, up to $10,000 a year.'},
+{p:3,t:'Preparer penalties',q:'A paid preparer must keep a copy of each return, or a list of clients, for:',o:['1 year','3 years after the close of the return period','4 years','7 years'],a:1,e:'§6107 requires keeping a copy of each return, or a list with names, TINs, tax years and return types, for 3 years after the close of the return period.'},
+{p:3,t:'Taxpayer penalties',q:'A 2025 return is filed 4 months late with $2,000 unpaid. Ignoring interest, the maximum combined FTF and FTP penalties for those 4 months are:',o:['$400','$440','$360','$500'],a:0,e:'FTF is 5% a month and FTP is 0.5% a month, but the FTF is reduced by the FTP for the same month, so the combined maximum is 5% a month. 4 × 5% × $2,000 = $400.'},
+{p:3,t:'Taxpayer penalties',q:'For an individual, a substantial understatement of income tax exists when the understatement exceeds:',o:['10% of the correct tax','The greater of 10% of the correct tax or $5,000','$10,000','The lesser of 10% or $10 million'],a:1,e:'For individuals, it’s the greater of 10% of the tax required to be shown or $5,000. The accuracy penalty is 20%.'},
+{p:3,t:'Taxpayer penalties',q:'First-time abatement requires, among other things:',o:['No penalties in the prior 3 tax years, and all required returns filed','A reasonable cause statement','Payment of the penalty first','An IRS error'],a:0,e:'FTA requires a clean penalty history for the 3 prior years, all currently required returns filed (or extended), and the tax paid or a payment arrangement in place.'},
+{p:3,t:'Taxpayer penalties',q:'The civil fraud penalty under §6663 is:',o:['20%','40%','75%','100%'],a:2,e:'The civil fraud penalty is 75% of the underpayment attributable to fraud.'},
+{p:3,t:'Representation',q:'On Form 2848, which can be named as a representative?',o:['A CPA firm','An individual enrolled agent','A tax preparation company','Any person the taxpayer trusts'],a:1,e:'Only individuals eligible to practice before the IRS can be named on Form 2848. Form 8821 can name firms and other persons, but only to receive information.'},
+{p:3,t:'Representation',q:'A Form 2848 received by the IRS on Jan 10, 2026 may list future tax periods ending no later than:',o:['Dec 31, 2026','Dec 31, 2028','Jan 10, 2029','Any future year'],a:2,e:'Future periods may be listed only if they end no later than 3 years after the date the IRS receives the form.'},
+{p:3,t:'Representation',q:'A married couple who filed jointly want the same EA to represent them. They must:',o:['File one Form 2848 signed by both','Each file a separate Form 2848','File Form 8821','Use the third-party designee box'],a:1,e:'Each spouse must execute their own Form 2848 for a joint return matter, even when naming the same representative.'},
+{p:3,t:'Representation',q:'To revoke a previously filed POA without naming a new representative, the taxpayer:',o:['Calls the IRS','Writes “REVOKE” across the top of the first page with a current signature and date and sends it to the IRS','Files Form 56','Files Form 8821'],a:1,e:'Send a copy of the 2848 with “REVOKE” across the top, a current signature and date. A representative withdraws by writing “WITHDRAW”.'},
+{p:3,t:'Representation',q:'The third-party designee authorization on a 2025 Form 1040 expires:',o:['When the refund is issued','One year from the return’s due date (without extensions)','After 3 years','Never'],a:1,e:'The checkbox designee authority ends 1 year after the original due date of the return, regardless of extensions.'},
+{p:3,t:'Exams & appeals',q:'After an exam, the IRS issues a 30-day letter proposing a $40,000 deficiency. To go to Appeals the taxpayer must:',o:['File a small case request','File a formal written protest','Petition the Tax Court','Pay the tax first'],a:1,e:'If the amount in dispute exceeds $25,000 for any period, a formal written protest is required. At $25,000 or less, a small case request is enough.'},
+{p:3,t:'Exams & appeals',q:'A taxpayer receives a statutory notice of deficiency at a U.S. address. To petition the Tax Court, they must file within:',o:['30 days','60 days','90 days','150 days'],a:2,e:'90 days from the mailing date (150 if addressed to a person outside the U.S.). The period can’t be extended.'},
+{p:3,t:'Exams & appeals',q:'Which is TRUE of a Tax Court small tax case?',o:['Deficiencies up to $25,000','Decisions can be appealed to the Circuit Court','Deficiencies up to $50,000 per year, and the decision is final and not precedential','Requires prepayment of the tax'],a:2,e:'S cases cover disputes of $50,000 or less per year, including penalties. Procedures are informal, decisions can’t be appealed and they set no precedent.'},
+{p:3,t:'Exams & appeals',q:'Before suing for a refund in U.S. District Court, a taxpayer must:',o:['Petition the Tax Court','Pay the full tax and file an administrative refund claim','Get a 90-day letter','Request a CDP hearing'],a:1,e:'Refund suits (District Court or Court of Federal Claims) require full payment (the Flora rule) and a timely refund claim, and suit 6 months after the claim or after a denial, within 2 years of the denial.'},
+{p:3,t:'Exams & appeals',q:'A taxpayer who wants to audio-record an IRS interview must give advance notice of at least:',o:['24 hours','5 days','10 days','30 days'],a:2,e:'Under §7521 and its procedures, a taxpayer can record with 10 days’ advance notice, using their own equipment.'},
+{p:3,t:'Exams & appeals',q:'The IRS must give the taxpayer notice of a third-party summons at least ___ days before the examination date. The taxpayer may petition to quash within ___ days of that notice.',o:['10; 10','23; 20','30; 30','20; 23'],a:1,e:'Notice must be given within 3 days of service and at least 23 days before the examination date. The petition to quash is due within 20 days after notice is given.'},
+{p:3,t:'Collection',q:'After receiving a Final Notice of Intent to Levy (LT11/Letter 1058), a taxpayer has how long to request a CDP hearing that preserves Tax Court review?',o:['10 days','30 days','90 days','1 year'],a:1,e:'File Form 12153 within 30 days. After that, an equivalent hearing is available within 1 year, but its decision can’t be reviewed by the Tax Court.'},
+{p:3,t:'Collection',q:'Which is TRUE of the Collection Appeals Program (CAP)?',o:['Decisions can be appealed to Tax Court','It is generally faster but the decision is final, with no judicial review','It is available only after a CDP hearing','It covers only liens'],a:1,e:'CAP covers liens, levies, seizures and installment agreement denials or terminations. It’s fast, but the Appeals decision is binding with no court review.'},
+{p:3,t:'Collection',q:'A guaranteed installment agreement is available when the tax owed (excluding penalties and interest) is no more than:',o:['$10,000, paid within 3 years','$25,000, paid within 5 years','$50,000, paid within 72 months','$100,000'],a:0,e:'Guaranteed IA: $10,000 or less, paid within 3 years, with all returns filed and taxes paid in the prior 5 years and no IA in that period.'},
+{p:3,t:'Collection',q:'An individual owing $45,000 in combined tax, penalties and interest can get a streamlined installment agreement without a financial statement if the balance is paid within:',o:['36 months','60 months','72 months','120 months'],a:2,e:'Streamlined IAs cover assessed balances up to $50,000, paid within 72 months (or by the CSED, if earlier).'},
+{p:3,t:'Collection',q:'With a lump-sum offer in compromise, the taxpayer must include:',o:['The $205 fee and 20% of the offer amount','The $205 fee only','50% of the offer','The full offer amount'],a:0,e:'A lump-sum OIC needs the $205 application fee plus 20% of the offer (both waived for qualifying low-income taxpayers). The balance is paid in 5 or fewer payments after acceptance.'},
+{p:3,t:'Collection',q:'An offer in compromise is deemed accepted if the IRS does not make a determination within:',o:['6 months','12 months','24 months','36 months'],a:2,e:'Under §7122(f), an offer not rejected within 24 months of submission is deemed accepted (time in litigation doesn’t count).'},
+{p:3,t:'Collection',q:'After a tax liability is fully paid, the IRS must release the federal tax lien within:',o:['10 days','30 days','60 days','120 days'],a:1,e:'A certificate of release must be issued within 30 days after the liability is satisfied or becomes legally unenforceable.'},
+{p:3,t:'Statutes',q:'A 2025 return filed March 1, 2026 is subject to assessment until:',o:['March 1, 2029','April 15, 2029','April 15, 2028','Indefinitely'],a:1,e:'An early-filed return is treated as filed on the due date (April 15, 2026). The 3-year ASED runs to April 15, 2029.'},
+{p:3,t:'Statutes',q:'The assessment period is 6 years when the taxpayer omits gross income exceeding:',o:['10% of gross income reported','25% of gross income reported','$5,000','50% of tax'],a:1,e:'A substantial omission of more than 25% of reported gross income extends the ASED to 6 years. Fraud or no return makes it unlimited.'},
+{p:3,t:'Statutes',q:'Generally, the IRS can collect assessed tax for:',o:['3 years','6 years','10 years','20 years'],a:2,e:'The CSED is 10 years from assessment. It is suspended during a pending OIC, an IA request or appeal, CDP, bankruptcy (+6 months), and extended absence from the U.S.'},
+{p:3,t:'Statutes',q:'A refund claim must be filed within the later of:',o:['2 years from filing or 3 years from payment','3 years from filing or 2 years from payment','3 years from the due date or 1 year from payment','4 years from filing'],a:1,e:'A claim is due the later of 3 years from the date the return was filed or 2 years from the date the tax was paid, subject to the lookback limits.'},
+{p:3,t:'Innocent spouse',q:'A request for §6015(b) or (c) innocent spouse relief must be made within:',o:['2 years after the first collection activity against the requesting spouse','3 years from filing','10 years','90 days of the deficiency notice'],a:0,e:'(b) and (c) relief: within 2 years of the first collection activity. Equitable relief under (f) can be requested within the CSED, or the refund statute for refunds.'},
+{p:3,t:'Innocent spouse',q:'A spouse whose share of a joint refund was applied to the other spouse’s past-due child support should file:',o:['Form 8857','Form 8379','Form 843','Form 911'],a:1,e:'Form 8379 (injured spouse allocation) recovers the injured spouse’s share. Form 8857 is for innocent spouse relief from liability.'},
+{p:3,t:'E-file',q:'Which preparer must e-file individual returns?',o:['One who expects to file 5 or more','One who reasonably expects to file 11 or more','Only CPAs','Only those with an EFIN who opt in'],a:1,e:'Specified tax return preparers who reasonably expect to file 11 or more individual, estate or trust returns in a calendar year must e-file them (unless the client chooses paper, documented with Form 8948).'},
+{p:3,t:'E-file',q:'An ERO must keep a client’s signed Form 8879 for:',o:['1 year','3 years from the later of the due date or the IRS received date','4 years','7 years'],a:1,e:'Pub 1345 requires keeping Form 8879 for 3 years from the later of the return due date or the date the IRS received the return.'},
+{p:3,t:'E-file',q:'Which is PROHIBITED for an authorized e-file provider?',o:['Using the “IRS e-file” logo','Basing its fee on a percentage of the client’s refund','Charging a flat fee for e-filing','Offering direct deposit'],a:1,e:'EROs may not base fees on the size of the refund. They may use the IRS e-file logo but not the IRS seal or eagle, and may not imply IRS endorsement.'},
+{p:3,t:'Taxpayer rights',q:'A taxpayer facing significant hardship from an IRS action may seek help from the Taxpayer Advocate Service by filing:',o:['Form 12153','Form 911','Form 9423','Form 656'],a:1,e:'Form 911 requests TAS assistance. Form 12153 is CDP, Form 9423 is CAP and Form 656 is an OIC.'}
+];
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const KEY='ea26-v1';
+let S={start:null,done:{},known:{},hist:[],miss:{}};
+try{const r=localStorage.getItem(KEY);if(r)Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+if(!S.start){S.start=iso(today());save()}
+
+/* ---------- routing ---------- */
+const views=['plan','part1','part2','part3','numbers','cards','practice','examday'];
+function route(){
+ const h=location.hash.slice(1);
+ let v=views.includes(h)?h:null;
+ if(!v){const el=h&&document.getElementById(h);const sec=el&&el.closest('main>section');v=sec?sec.id:'plan'}
+ $$('main>section').forEach(s=>s.hidden=s.id!==v);
+ $$('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+v?'page':'false'));
+ if(v==='cards')renderCard();
+ if(v==='practice')renderBank();
+ if(views.includes(h))scrollTo(0,0);else if(h){const el=document.getElementById(h);el&&el.scrollIntoView()}
+}
+addEventListener('hashchange',route);
+
+/* ---------- plan ---------- */
+function dayCard(d,i,st,cur){
+ const date=new Date(st);date.setDate(st.getDate()+i);
+ const items=d.k.map((k,j)=>{const id='d'+i+'t'+j;return '<label class="task"><input type="checkbox" data-id="'+id+'"'+(S.done[id]?' checked':'')+'><span>'+k+'</span></label>'}).join('');
+ return '<article class="day'+(i+1===cur?' now':'')+'"><header><b>Day '+(i+1)+'</b><span>'+date.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'</span>'+(d.x?'<em>Exam day</em>':'')+'</header><h3>'+d.t+'</h3>'+items+'</article>';
+}
+function renderPlan(){
+ const st=parse(S.start),t=today(),n=Math.floor((t-st)/864e5)+1,cur=Math.min(Math.max(n,1),14);
+ let tot=0,dn=0;PLAN.forEach((d,i)=>d.k.forEach((k,j)=>{tot++;if(S.done['d'+i+'t'+j])dn++}));
+ $('#days').innerHTML=PLAN.map((d,i)=>dayCard(d,i,st,cur)).join('');
+ $('#today').innerHTML=dayCard(PLAN[cur-1],cur-1,st,0).replace('<article class="day">','<div>').replace(/<\/article>$/,'</div>');
+ $('#dayNum').textContent=n<1?'Starts soon':n>14?'Sprint done':'Day '+cur+' of 14';
+ const p=Math.round(dn/tot*100);$('#pct').textContent=p+'%';$('#bar').style.width=p+'%';
+ $('#left').textContent=Math.max(0,Math.round((new Date(2027,1,28)-t)/864e5));
+ $('#startDate').value=S.start;
+}
+document.addEventListener('change',e=>{
+ const id=e.target.dataset&&e.target.dataset.id;
+ if(id){if(e.target.checked)S.done[id]=1;else delete S.done[id];save();renderPlan()}
+});
+$('#startDate').addEventListener('change',e=>{if(e.target.value){S.start=e.target.value;save();renderPlan()}});
+$('#resetPlan').addEventListener('click',()=>{S.done={};save();renderPlan()});
+
+/* ---------- flashcards ---------- */
+let deck=[],ci=0,flip=false;
+function buildDeck(){
+ const p=$('#cardPart').value,hide=$('#hideKnown').checked;
+ deck=CARDS.map((c,i)=>Object.assign({i},c)).filter(c=>(p==='all'||String(c.p)===p)&&!(hide&&S.known[c.i]));
+ ci=0;flip=false;renderCard();
+}
+function renderCard(){
+ const box=$('#card');
+ const known=Object.keys(S.known).length;
+ if(!deck.length){box.innerHTML='<p class="front">No cards left in this set.</p><p class="hint">Untick “Hide cards I know” or choose another deck.</p>';$('#cardCount').textContent=known+' of '+CARDS.length+' marked known';return}
+ if(ci>=deck.length)ci=0;
+ const c=deck[ci];
+ box.innerHTML='<span class="tag">Part '+c.p+(S.known[c.i]?' · known':'')+'</span><p class="front">'+c.f+'</p>'+(flip?'<p class="back">'+c.b+'</p>':'<p class="hint">Tap the card or press Space to reveal</p>');
+ $('#cardCount').textContent='Card '+(ci+1)+' of '+deck.length+' · '+known+' of '+CARDS.length+' marked known';
+}
+const step=d=>{if(!deck.length)return;ci=(ci+d+deck.length)%deck.length;flip=false;renderCard()};
+const doFlip=()=>{flip=!flip;renderCard()};
+const mark=k=>{if(!deck.length)return;const c=deck[ci];if(k)S.known[c.i]=1;else delete S.known[c.i];save();
+ if(k&&$('#hideKnown').checked){deck.splice(ci,1);flip=false;renderCard()}else step(1)};
+$('#card').addEventListener('click',doFlip);
+$('#cFlip').addEventListener('click',doFlip);
+$('#cNext').addEventListener('click',()=>step(1));
+$('#cPrev').addEventListener('click',()=>step(-1));
+$('#cKnow').addEventListener('click',()=>mark(1));
+$('#cAgain').addEventListener('click',()=>mark(0));
+$('#shuffle').addEventListener('click',()=>{shuffle(deck);ci=0;flip=false;renderCard()});
+$('#cardPart').addEventListener('change',buildDeck);
+$('#hideKnown').addEventListener('change',buildDeck);
+addEventListener('keydown',e=>{
+ if($('#cards').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key===' '){e.preventDefault();doFlip()}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='k'||e.key==='K')mark(1);
+});
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* ---------- practice ---------- */
+let Q=null,timerId=null;
+const L='ABCD';
+function renderBank(){
+ const c=[1,2,3].map(p=>QS.filter(q=>q.p===p).length);
+ const m=Object.keys(S.miss).length;
+ $('#bank').textContent='Bank: Part 1 '+c[0]+' · Part 2 '+c[1]+' · Part 3 '+c[2]+' questions. On your missed list: '+m+'.';
+ renderHist();
+}
+function renderHist(){
+ if(!S.hist.length){$('#hist').innerHTML='<p>No attempts yet. Finish a set to see your scores here.</p>';return}
+ $('#hist').innerHTML='<table class="stack"><thead><tr><th>Date</th><th>Set</th><th>Mode</th><th>Score</th></tr></thead><tbody>'+S.hist.slice(-12).reverse().map(h=>'<tr><td>'+h.d+'</td><td>'+(h.p==='all'?'Mixed':'Part '+h.p)+'</td><td>'+(h.m==='exam'?'Exam':'Study')+'</td><td>'+h.c+'/'+h.n+' ('+Math.round(h.c/h.n*100)+'%)</td></tr>').join('')+'</tbody></table>';
+}
+function startQuiz(){
+ const p=$('#qPart').value,n=$('#qCount').value,mode=$('#qMode').value,only=$('#qMiss').checked;
+ let pool=QS.map((q,i)=>i).filter(i=>(p==='all'||String(QS[i].p)===p)&&(!only||S.miss[i]));
+ if(!pool.length){$('#quiz').innerHTML='<p class="note">No questions match. Your missed list for this part is empty. Untick “Only questions I’ve missed” to practise the full set.</p>';return}
+ shuffle(pool);if(n!=='all')pool=pool.slice(0,+n);
+ Q={list:pool,ans:{},flag:{},i:0,mode,p,done:false,end:mode==='exam'?Date.now()+pool.length*126000:0};
+ renderQ();$('#quiz').scrollIntoView({block:'start'});
+}
+function navGrid(){return '<div class="ngrid" aria-label="Question map">'+Q.list.map((qi,k)=>'<button data-go="'+k+'" class="'+(k===Q.i?'cur ':'')+(Q.ans[qi]!==undefined?'ans ':'')+(Q.flag[qi]?'flg':'')+'" aria-label="Question '+(k+1)+'">'+(k+1)+'</button>').join('')+'</div>'}
+function renderQ(){
+ if(!Q)return;if(Q.done)return renderResults();
+ const qi=Q.list[Q.i],q=QS[qi],a=Q.ans[qi],show=Q.mode==='study'&&a!==undefined;
+ const opts=q.o.map((o,j)=>{let c='opt';if(show){if(j===q.a)c+=' right';else if(j===a)c+=' wrong'}else if(a===j)c+=' picked';return '<button class="'+c+'" data-opt="'+j+'"'+(show?' disabled':'')+'><b>'+L[j]+'</b><span>'+o+'</span></button>'}).join('');
+ $('#quiz').innerHTML='<div class="qhead"><span>Question '+(Q.i+1)+' of '+Q.list.length+'</span><span class="tag">Part '+q.p+' · '+q.t+'</span>'+(Q.mode==='exam'?'<span id="timer"></span>':'')+'</div><p class="qtext">'+q.q+'</p><div class="opts">'+opts+'</div>'+
+ (show?'<div class="exp '+(a===q.a?'ok':'no')+'"><b>'+(a===q.a?'Correct.':'Not quite. The answer is '+L[q.a]+'.')+'</b> '+q.e+'</div>':'')+
+ '<div class="qnav"><button data-q="prev"'+(Q.i?'':' disabled')+'>Previous</button>'+(Q.mode==='exam'?'<button data-q="flag">'+(Q.flag[qi]?'Unflag':'Flag for review')+'</button><button data-q="submit">Submit exam</button>':'')+'<button class="pri" data-q="next">'+(Q.i===Q.list.length-1?'Finish':'Next')+'</button></div>'+(Q.mode==='exam'?navGrid():'');
+ tick();
+}
+function tick(){
+ clearInterval(timerId);
+ if(!Q||Q.done||Q.mode!=='exam')return;
+ const up=()=>{const left=Math.max(0,Q.end-Date.now()),el=$('#timer');
+  if(el){const s=Math.floor(left/1000);el.textContent=Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+' left'}
+  if(left<=0)finish()};
+ up();timerId=setInterval(up,1000);
+}
+function finish(){
+ if(!Q||Q.done)return;clearInterval(timerId);
+ let c=0;
+ Q.list.forEach(qi=>{if(Q.ans[qi]===QS[qi].a){c++;delete S.miss[qi]}else S.miss[qi]=1});
+ S.hist.push({d:iso(today()),p:Q.p,m:Q.mode,n:Q.list.length,c});
+ Q.done=true;Q.c=c;save();renderResults();renderBank();
+}
+function renderResults(){
+ const n=Q.list.length,c=Q.c,pct=Math.round(c/n*100);
+ const by={};Q.list.forEach(qi=>{const t=QS[qi].t;by[t]=by[t]||[0,0];by[t][1]++;if(Q.ans[qi]===QS[qi].a)by[t][0]++});
+ const bars=Object.entries(by).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1]).map(([t,[a,b]])=>'<div><span>'+t+'</span><span><i style="width:'+Math.round(a/b*100)+'%"></i></span><span>'+a+'/'+b+'</span></div>').join('');
+ const missed=Q.list.filter(qi=>Q.ans[qi]!==QS[qi].a);
+ const verdict=pct>=80?'At or above the 80% readiness gate. Keep it sharp with your missed list.':pct>=70?'Close. Drill the weakest topics below, then run it again.':'Below target. Reread the guide sections for the weak topics, then retry in Study mode.';
+ $('#quiz').innerHTML='<div class="score"><div class="field"><span class="tag">'+(Q.p==='all'?'Mixed':'Part '+Q.p)+' · '+(Q.mode==='exam'?'Exam mode':'Study mode')+'</span><div class="big">'+pct+'%</div><p style="margin:0;font-weight:600">'+c+' of '+n+' correct</p><p style="margin:0">'+verdict+'</p></div><div class="todaybox"><h3 style="margin-top:0">By topic, weakest first</h3><div class="bars">'+bars+'</div></div></div>'+
+ (missed.length?'<h3>Review what you missed</h3>'+missed.map(qi=>{const q=QS[qi],a=Q.ans[qi];return '<div class="miss"><p><b>'+q.q+'</b></p><p>Your answer: '+(a===undefined?'none':L[a]+'. '+q.o[a])+'</p><p>Correct: <b>'+L[q.a]+'. '+q.o[q.a]+'</b></p><p style="color:var(--mut)">'+q.e+'</p></div>'}).join(''):'<p class="note">Perfect run. Nothing to review.</p>')+
+ '<div class="row"><button class="pri" data-q="again">New set</button>'+(missed.length?'<button data-q="redo">Retry just these misses</button>':'')+'</div>';
+}
+$('#qStart').addEventListener('click',startQuiz);
+$('#quiz').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!Q)return;
+ if(b.dataset.opt!==undefined){
+  const qi=Q.list[Q.i];
+  if(Q.mode==='study'&&Q.ans[qi]!==undefined)return;
+  Q.ans[qi]=+b.dataset.opt;
+  if(Q.mode==='study'){if(Q.ans[qi]===QS[qi].a)delete S.miss[qi];else S.miss[qi]=1;save()}
+  renderQ();return;
+ }
+ if(b.dataset.go!==undefined){Q.i=+b.dataset.go;renderQ();return}
+ const a=b.dataset.q;
+ if(a==='prev'&&Q.i>0){Q.i--;renderQ()}
+ else if(a==='next'){if(Q.i<Q.list.length-1){Q.i++;renderQ()}else finish()}
+ else if(a==='flag'){const qi=Q.list[Q.i];Q.flag[qi]=!Q.flag[qi];renderQ()}
+ else if(a==='submit'){
+  const un=Q.list.filter(qi=>Q.ans[qi]===undefined).length;
+  if(un&&!b.dataset.sure){b.dataset.sure=1;b.textContent=un+' unanswered. Tap again to submit';return}
+  finish();
+ }
+ else if(a==='again'){Q=null;$('#quiz').innerHTML='';scrollTo(0,0)}
+ else if(a==='redo'){const list=Q.list.filter(qi=>Q.ans[qi]!==QS[qi].a);Q={list:shuffle(list),ans:{},flag:{},i:0,mode:'study',p:Q.p,done:false,end:0};renderQ()}
+});
+
+/* ---------- boot ---------- */
+function boot(d){
+ if(d&&d.Q)Q=d.Q;
+ renderPlan();buildDeck();renderBank();route();
+ if(Q){renderQ()}
+}
+const hot=window.claude&&window.claude.hot;
+if(hot){hot.snapshot(()=>({Q}));hot.ready?hot.ready(boot):boot(hot.data||{})}else boot({});
+addEventListener('claude:export',e=>e.detail.setRows('#days',PLAN.flatMap((d,i)=>d.k.map((k,j)=>({Day:'Day '+(i+1),Focus:d.t,Task:k,Done:S.done['d'+i+'t'+j]?'yes':'no'})))));
+}
+</script>
+</body>
+</html>
