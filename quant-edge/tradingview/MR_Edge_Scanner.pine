@@ -1,0 +1,333 @@
+//@version=6
+// =====================================================================================
+//  MR Edge SCANNER — watches up to 30 symbols for the RSI(2) + IBS pullback edge
+// -------------------------------------------------------------------------------------
+//  Companion to MR_Edge_RSI2_IBS.pine (cash/CFD) and MR_Edge_StockPerps.pine (stock perps).
+//
+//  HOW TO USE
+//    1. Add to a DAILY chart of a US-session symbol (e.g. AMEX:SPY) so bars close at 4pm ET.
+//    2. Edit the symbol list in settings (blank-out = uncheck "Use").
+//    3. Create ONE alert: Condition = this indicator -> "Any alert() function call",
+//       frequency "Once per bar close". You get one message listing every BUY / EXIT.
+//    4. Open the strategy on that symbol's chart for exact fills & backtest.
+//
+//  STATUS COLUMN
+//    BUY        setup confirmed today -> buy next open (cash/CFD) or now after close (perps)
+//    BUY (ERN)  setup but earnings within the filter window -> skip
+//    EXIT       position from an earlier signal hits its exit today (strength / time / stop)
+//    IN TRADE   simulated open position from an earlier signal, with its stop
+//    NEAR       uptrend + RSI(2) < "near" level: could trigger tomorrow
+//
+//  Position state is simulated from the same rules as the strategies, so it tracks what the
+//  strategy would hold. It does not know about your real fills.
+// =====================================================================================
+indicator("MR Edge Scanner", shorttitle = "MR Scanner", overlay = true, max_bars_back = 500)
+
+// ───────────────────────────── Rule inputs ─────────────────────────────
+grpS = "Rules (match your strategy)"
+mode      = input.string("Cash / CFD (fill next open)", "Execution mode",
+     options = ["Cash / CFD (fill next open)", "Stock perps (fill at signal close)"], group = grpS)
+rsiLen    = input.int(2,      "RSI length",          minval = 1, group = grpS)
+rsiTh     = input.float(15.0, "RSI below",           minval = 1, maxval = 50, group = grpS)
+ibsTh     = input.float(0.25, "IBS below",           minval = 0.05, maxval = 0.6, step = 0.05, group = grpS)
+trendLen  = input.int(200,    "Trend SMA length",    minval = 20, group = grpS)
+maxBars   = input.int(10,     "Time stop (bars)",    minval = 1, group = grpS)
+atrLen    = input.int(14,     "ATR length",          minval = 1, group = grpS)
+stopAtr   = input.float(3.0,  "Stop distance (x ATR)", minval = 0.5, step = 0.25, group = grpS)
+useEarn   = input.bool(true,  "Flag setups near earnings", group = grpS)
+earnDays  = input.int(10,     "…calendar days before earnings", minval = 1, group = grpS)
+nearTh    = input.float(30.0, "NEAR: RSI(2) below",  minval = 1, maxval = 60, group = grpS)
+
+grpR = "Sizing (for the Qty column)"
+acct      = input.float(25000, "Account size",                minval = 100, group = grpR)
+riskPct   = input.float(0.5,   "Risk per trade (%)",          minval = 0.05, maxval = 5, step = 0.05, group = grpR)
+qtyDec    = input.int(0,       "Quantity decimals (3 for perps)", minval = 0, maxval = 6, group = grpR)
+
+grpD = "Display"
+onlyActive = input.bool(false, "Show only BUY / EXIT / IN TRADE / NEAR rows", group = grpD)
+tblPos     = input.string("Top right", "Table position",
+     options = ["Top right", "Top left", "Bottom right", "Bottom left"], group = grpD)
+txtSize    = input.string("Small", "Text size", options = ["Tiny", "Small", "Normal"], group = grpD)
+
+// ───────────────────────────── Symbol inputs (30) ─────────────────────────────
+grpL = "Watchlist"
+u01 = input.bool(true, "", inline = "01", group = grpL), s01 = input.symbol("AMEX:SPY",     "", inline = "01", group = grpL)
+u02 = input.bool(true, "", inline = "02", group = grpL), s02 = input.symbol("NASDAQ:QQQ",   "", inline = "02", group = grpL)
+u03 = input.bool(true, "", inline = "03", group = grpL), s03 = input.symbol("AMEX:IWM",     "", inline = "03", group = grpL)
+u04 = input.bool(true, "", inline = "04", group = grpL), s04 = input.symbol("AMEX:DIA",     "", inline = "04", group = grpL)
+u05 = input.bool(true, "", inline = "05", group = grpL), s05 = input.symbol("NASDAQ:NVDA",  "", inline = "05", group = grpL)
+u06 = input.bool(true, "", inline = "06", group = grpL), s06 = input.symbol("NASDAQ:AAPL",  "", inline = "06", group = grpL)
+u07 = input.bool(true, "", inline = "07", group = grpL), s07 = input.symbol("NASDAQ:MSFT",  "", inline = "07", group = grpL)
+u08 = input.bool(true, "", inline = "08", group = grpL), s08 = input.symbol("NASDAQ:AMZN",  "", inline = "08", group = grpL)
+u09 = input.bool(true, "", inline = "09", group = grpL), s09 = input.symbol("NASDAQ:META",  "", inline = "09", group = grpL)
+u10 = input.bool(true, "", inline = "10", group = grpL), s10 = input.symbol("NASDAQ:GOOGL", "", inline = "10", group = grpL)
+u11 = input.bool(true, "", inline = "11", group = grpL), s11 = input.symbol("NASDAQ:AVGO",  "", inline = "11", group = grpL)
+u12 = input.bool(true, "", inline = "12", group = grpL), s12 = input.symbol("NASDAQ:AMD",   "", inline = "12", group = grpL)
+u13 = input.bool(true, "", inline = "13", group = grpL), s13 = input.symbol("NASDAQ:NFLX",  "", inline = "13", group = grpL)
+u14 = input.bool(true, "", inline = "14", group = grpL), s14 = input.symbol("NASDAQ:COST",  "", inline = "14", group = grpL)
+u15 = input.bool(true, "", inline = "15", group = grpL), s15 = input.symbol("NYSE:JPM",     "", inline = "15", group = grpL)
+u16 = input.bool(true, "", inline = "16", group = grpL), s16 = input.symbol("NYSE:V",       "", inline = "16", group = grpL)
+u17 = input.bool(true, "", inline = "17", group = grpL), s17 = input.symbol("NYSE:MA",      "", inline = "17", group = grpL)
+u18 = input.bool(true, "", inline = "18", group = grpL), s18 = input.symbol("NYSE:HD",      "", inline = "18", group = grpL)
+u19 = input.bool(true, "", inline = "19", group = grpL), s19 = input.symbol("NYSE:UNH",     "", inline = "19", group = grpL)
+u20 = input.bool(true, "", inline = "20", group = grpL), s20 = input.symbol("NYSE:WMT",     "", inline = "20", group = grpL)
+u21 = input.bool(true, "", inline = "21", group = grpL), s21 = input.symbol("NYSE:PG",      "", inline = "21", group = grpL)
+u22 = input.bool(true, "", inline = "22", group = grpL), s22 = input.symbol("AMEX:XLK",     "", inline = "22", group = grpL)
+u23 = input.bool(true, "", inline = "23", group = grpL), s23 = input.symbol("AMEX:XLF",     "", inline = "23", group = grpL)
+u24 = input.bool(true, "", inline = "24", group = grpL), s24 = input.symbol("AMEX:XLE",     "", inline = "24", group = grpL)
+u25 = input.bool(true, "", inline = "25", group = grpL), s25 = input.symbol("AMEX:XLV",     "", inline = "25", group = grpL)
+u26 = input.bool(true, "", inline = "26", group = grpL), s26 = input.symbol("AMEX:XLY",     "", inline = "26", group = grpL)
+u27 = input.bool(true, "", inline = "27", group = grpL), s27 = input.symbol("AMEX:XLP",     "", inline = "27", group = grpL)
+u28 = input.bool(true, "", inline = "28", group = grpL), s28 = input.symbol("AMEX:XLI",     "", inline = "28", group = grpL)
+u29 = input.bool(true, "", inline = "29", group = grpL), s29 = input.symbol("AMEX:XLU",     "", inline = "29", group = grpL)
+u30 = input.bool(true, "", inline = "30", group = grpL), s30 = input.symbol("AMEX:XLB",     "", inline = "30", group = grpL)
+
+// ───────────────────────────── Per-symbol engine (runs inside each symbol's data) ─────────
+// Status codes: 0 none | 1 NEAR | 2 IN TRADE | 3 BUY (ERN) | 4 BUY | 5 EXIT
+perpMode = mode == "Stock perps (fill at signal close)"
+
+f_scan() =>
+    r     = ta.rsi(close, rsiLen)
+    rng   = high - low
+    ib    = rng > 0 ? (close - low) / rng : 0.5
+    sm    = ta.sma(close, trendLen)
+    at    = ta.atr(atrLen)
+    ef    = earnings.future_time
+    eDays = na(ef) or ef < time ? na : (ef - time) / 86400000.0
+    earnBlock = useEarn and not na(eDays) and eDays <= earnDays
+
+    var bool  inPos   = false
+    var bool  pending = false
+    var float entry   = na
+    var float stop    = na
+    var float sigAtr  = na
+    var int   barsIn  = 0
+    bool exitNow = false
+
+    // Cash mode: yesterday's signal fills at today's open
+    if pending
+        pending := false
+        inPos   := true
+        entry   := open
+        stop    := open - stopAtr * sigAtr
+        barsIn  := 0
+    else if inPos
+        barsIn += 1
+
+    // Exit checks (cash: from the entry bar on; perps: from the bar after the close fill)
+    canExit = perpMode ? barsIn >= 1 : true
+    if inPos and canExit
+        timeLimit = perpMode ? maxBars : maxBars - 1
+        if low <= stop or close > high[1] or barsIn >= timeLimit
+            exitNow := true
+            inPos   := false
+
+    cond   = not na(sm) and close > sm and r < rsiTh and ib < ibsTh
+    setup  = cond and not inPos and not pending and not exitNow
+    status = 0
+    if setup and earnBlock
+        status := 3
+    else if setup
+        status := 4
+        sigAtr := at
+        if perpMode
+            inPos  := true
+            entry  := close
+            stop   := close - stopAtr * at
+            barsIn := 0
+        else
+            pending := true
+    else if exitNow
+        status := 5
+    else if inPos
+        status := 2
+    else if not na(sm) and close > sm and r < nearTh
+        status := 1
+
+    showStop = status == 4 ? close - stopAtr * at : status == 2 ? stop : na
+    [close, r, ib, (close / sm - 1) * 100, at, eDays, status, showStop, barsIn]
+
+// One request per symbol (30 total, under TradingView's 40-request limit)
+[c01, r01, i01, d01, a01, e01, st01, sp01, b01] = request.security(s01, "D", f_scan())
+[c02, r02, i02, d02, a02, e02, st02, sp02, b02] = request.security(s02, "D", f_scan())
+[c03, r03, i03, d03, a03, e03, st03, sp03, b03] = request.security(s03, "D", f_scan())
+[c04, r04, i04, d04, a04, e04, st04, sp04, b04] = request.security(s04, "D", f_scan())
+[c05, r05, i05, d05, a05, e05, st05, sp05, b05] = request.security(s05, "D", f_scan())
+[c06, r06, i06, d06, a06, e06, st06, sp06, b06] = request.security(s06, "D", f_scan())
+[c07, r07, i07, d07, a07, e07, st07, sp07, b07] = request.security(s07, "D", f_scan())
+[c08, r08, i08, d08, a08, e08, st08, sp08, b08] = request.security(s08, "D", f_scan())
+[c09, r09, i09, d09, a09, e09, st09, sp09, b09] = request.security(s09, "D", f_scan())
+[c10, r10, i10, d10, a10, e10, st10, sp10, b10] = request.security(s10, "D", f_scan())
+[c11, r11, i11, d11, a11, e11, st11, sp11, b11] = request.security(s11, "D", f_scan())
+[c12, r12, i12, d12, a12, e12, st12, sp12, b12] = request.security(s12, "D", f_scan())
+[c13, r13, i13, d13, a13, e13, st13, sp13, b13] = request.security(s13, "D", f_scan())
+[c14, r14, i14, d14, a14, e14, st14, sp14, b14] = request.security(s14, "D", f_scan())
+[c15, r15, i15, d15, a15, e15, st15, sp15, b15] = request.security(s15, "D", f_scan())
+[c16, r16, i16, d16, a16, e16, st16, sp16, b16] = request.security(s16, "D", f_scan())
+[c17, r17, i17, d17, a17, e17, st17, sp17, b17] = request.security(s17, "D", f_scan())
+[c18, r18, i18, d18, a18, e18, st18, sp18, b18] = request.security(s18, "D", f_scan())
+[c19, r19, i19, d19, a19, e19, st19, sp19, b19] = request.security(s19, "D", f_scan())
+[c20, r20, i20, d20, a20, e20, st20, sp20, b20] = request.security(s20, "D", f_scan())
+[c21, r21, i21, d21, a21, e21, st21, sp21, b21] = request.security(s21, "D", f_scan())
+[c22, r22, i22, d22, a22, e22, st22, sp22, b22] = request.security(s22, "D", f_scan())
+[c23, r23, i23, d23, a23, e23, st23, sp23, b23] = request.security(s23, "D", f_scan())
+[c24, r24, i24, d24, a24, e24, st24, sp24, b24] = request.security(s24, "D", f_scan())
+[c25, r25, i25, d25, a25, e25, st25, sp25, b25] = request.security(s25, "D", f_scan())
+[c26, r26, i26, d26, a26, e26, st26, sp26, b26] = request.security(s26, "D", f_scan())
+[c27, r27, i27, d27, a27, e27, st27, sp27, b27] = request.security(s27, "D", f_scan())
+[c28, r28, i28, d28, a28, e28, st28, sp28, b28] = request.security(s28, "D", f_scan())
+[c29, r29, i29, d29, a29, e29, st29, sp29, b29] = request.security(s29, "D", f_scan())
+[c30, r30, i30, d30, a30, e30, st30, sp30, b30] = request.security(s30, "D", f_scan())
+
+// ───────────────────────────── Collect rows ─────────────────────────────
+var aSym  = array.new_string()
+var aC    = array.new_float()
+var aR    = array.new_float()
+var aI    = array.new_float()
+var aD    = array.new_float()
+var aA    = array.new_float()
+var aE    = array.new_float()
+var aSt   = array.new_int()
+var aSp   = array.new_float()
+var aB    = array.new_int()
+
+f_name(s) =>
+    parts = str.split(s, ":")
+    array.get(parts, array.size(parts) - 1)
+
+f_add(bool use, string s, float c, float r, float i, float d, float a, float e, int st, float sp, int b) =>
+    if use and not na(c)
+        array.push(aSym, f_name(s))
+        array.push(aC, c)
+        array.push(aR, r)
+        array.push(aI, i)
+        array.push(aD, d)
+        array.push(aA, a)
+        array.push(aE, e)
+        array.push(aSt, st)
+        array.push(aSp, sp)
+        array.push(aB, b)
+
+array.clear(aSym), array.clear(aC), array.clear(aR), array.clear(aI), array.clear(aD)
+array.clear(aA), array.clear(aE), array.clear(aSt), array.clear(aSp), array.clear(aB)
+
+f_add(u01, s01, c01, r01, i01, d01, a01, e01, st01, sp01, b01)
+f_add(u02, s02, c02, r02, i02, d02, a02, e02, st02, sp02, b02)
+f_add(u03, s03, c03, r03, i03, d03, a03, e03, st03, sp03, b03)
+f_add(u04, s04, c04, r04, i04, d04, a04, e04, st04, sp04, b04)
+f_add(u05, s05, c05, r05, i05, d05, a05, e05, st05, sp05, b05)
+f_add(u06, s06, c06, r06, i06, d06, a06, e06, st06, sp06, b06)
+f_add(u07, s07, c07, r07, i07, d07, a07, e07, st07, sp07, b07)
+f_add(u08, s08, c08, r08, i08, d08, a08, e08, st08, sp08, b08)
+f_add(u09, s09, c09, r09, i09, d09, a09, e09, st09, sp09, b09)
+f_add(u10, s10, c10, r10, i10, d10, a10, e10, st10, sp10, b10)
+f_add(u11, s11, c11, r11, i11, d11, a11, e11, st11, sp11, b11)
+f_add(u12, s12, c12, r12, i12, d12, a12, e12, st12, sp12, b12)
+f_add(u13, s13, c13, r13, i13, d13, a13, e13, st13, sp13, b13)
+f_add(u14, s14, c14, r14, i14, d14, a14, e14, st14, sp14, b14)
+f_add(u15, s15, c15, r15, i15, d15, a15, e15, st15, sp15, b15)
+f_add(u16, s16, c16, r16, i16, d16, a16, e16, st16, sp16, b16)
+f_add(u17, s17, c17, r17, i17, d17, a17, e17, st17, sp17, b17)
+f_add(u18, s18, c18, r18, i18, d18, a18, e18, st18, sp18, b18)
+f_add(u19, s19, c19, r19, i19, d19, a19, e19, st19, sp19, b19)
+f_add(u20, s20, c20, r20, i20, d20, a20, e20, st20, sp20, b20)
+f_add(u21, s21, c21, r21, i21, d21, a21, e21, st21, sp21, b21)
+f_add(u22, s22, c22, r22, i22, d22, a22, e22, st22, sp22, b22)
+f_add(u23, s23, c23, r23, i23, d23, a23, e23, st23, sp23, b23)
+f_add(u24, s24, c24, r24, i24, d24, a24, e24, st24, sp24, b24)
+f_add(u25, s25, c25, r25, i25, d25, a25, e25, st25, sp25, b25)
+f_add(u26, s26, c26, r26, i26, d26, a26, e26, st26, sp26, b26)
+f_add(u27, s27, c27, r27, i27, d27, a27, e27, st27, sp27, b27)
+f_add(u28, s28, c28, r28, i28, d28, a28, e28, st28, sp28, b28)
+f_add(u29, s29, c29, r29, i29, d29, a29, e29, st29, sp29, b29)
+f_add(u30, s30, c30, r30, i30, d30, a30, e30, st30, sp30, b30)
+
+// ───────────────────────────── Helpers ─────────────────────────────
+f_statusText(int st) =>
+    st == 5 ? "EXIT" : st == 4 ? "BUY" : st == 3 ? "BUY (ERN)" : st == 2 ? "IN TRADE" : st == 1 ? "NEAR" : "-"
+
+f_statusColor(int st) =>
+    st == 5 ? color.new(color.fuchsia, 0) : st == 4 ? color.new(color.lime, 0) : st == 3 ? color.new(color.orange, 0) :
+     st == 2 ? color.new(color.aqua, 0) : st == 1 ? color.new(color.yellow, 0) : color.new(color.gray, 0)
+
+f_qty(float a) =>
+    m = math.pow(10, qtyDec)
+    dist = stopAtr * a
+    dist > 0 ? math.floor(acct * riskPct / 100 / dist * m) / m : na
+
+f_fmt(float v, string f) =>
+    na(v) ? "-" : str.tostring(v, f)
+
+// ───────────────────────────── Alert (one message for the whole list) ─────────────────────
+if barstate.isconfirmed and array.size(aSym) > 0
+    buys  = ""
+    exits = ""
+    for k = 0 to array.size(aSym) - 1
+        st = array.get(aSt, k)
+        if st == 4
+            buys += (buys == "" ? "" : ", ") + array.get(aSym, k) + " (qty " + f_fmt(f_qty(array.get(aA, k)), "#.###") +
+                 ", stop " + f_fmt(array.get(aSp, k), "#.##") + ")"
+        else if st == 5
+            exits += (exits == "" ? "" : ", ") + array.get(aSym, k)
+    if buys != "" or exits != ""
+        msg = "MR Edge Scanner [" + (perpMode ? "PERPS" : "CASH/CFD") + "]" +
+             (buys  != "" ? " | BUY: "  + buys  : "") +
+             (exits != "" ? " | EXIT: " + exits : "")
+        alert(msg, alert.freq_once_per_bar_close)
+
+// ───────────────────────────── Table ─────────────────────────────
+pos = tblPos == "Top left" ? position.top_left : tblPos == "Bottom right" ? position.bottom_right :
+     tblPos == "Bottom left" ? position.bottom_left : position.top_right
+sz  = txtSize == "Tiny" ? size.tiny : txtSize == "Normal" ? size.normal : size.small
+
+var table tb = table.new(pos, 9, 32, bgcolor = color.new(color.black, 15), border_width = 1,
+     border_color = color.new(color.gray, 60))
+
+if barstate.islast
+    table.clear(tb, 0, 0, 8, 31)
+    hdrs = array.from("Symbol", "Status", "RSI2", "IBS", "vs SMA200", "Stop", "Qty", "Bars", "Earn (d)")
+    for h = 0 to 8
+        table.cell(tb, h, 0, array.get(hdrs, h), text_color = color.white, text_size = sz,
+             bgcolor = color.new(color.blue, 50))
+    table.cell(tb, 0, 1, (perpMode ? "PERPS" : "CASH/CFD") + (barstate.isconfirmed ? "" : " · bar forming"),
+         text_color = color.silver, text_size = size.tiny)
+    table.merge_cells(tb, 0, 1, 8, 1)
+
+    n = array.size(aSym)
+    if n > 0
+        // Sort: EXIT, BUY, BUY(ERN), IN TRADE, NEAR, then the rest by lowest RSI
+        keys = array.new_float()
+        for k = 0 to n - 1
+            array.push(keys, array.get(aSt, k) * 1000 + (100 - nz(array.get(aR, k), 100)))
+        idx = array.sort_indices(keys, order.descending)
+
+        row = 2
+        for j = 0 to n - 1
+            k  = array.get(idx, j)
+            st = array.get(aSt, k)
+            if onlyActive and st == 0
+                continue
+            if row > 31
+                break
+            col = f_statusColor(st)
+            r   = array.get(aR, k)
+            ib  = array.get(aI, k)
+            dv  = array.get(aD, k)
+            ed  = array.get(aE, k)
+            table.cell(tb, 0, row, array.get(aSym, k), text_color = color.white, text_size = sz)
+            table.cell(tb, 1, row, f_statusText(st), text_color = col, text_size = sz)
+            table.cell(tb, 2, row, f_fmt(r, "#.0"), text_size = sz,
+                 text_color = r < rsiTh ? color.lime : r < nearTh ? color.yellow : color.silver)
+            table.cell(tb, 3, row, f_fmt(ib, "#.00"), text_size = sz,
+                 text_color = ib < ibsTh ? color.lime : color.silver)
+            table.cell(tb, 4, row, f_fmt(dv, "+#.0;-#.0") + "%", text_size = sz,
+                 text_color = dv > 0 ? color.teal : color.red)
+            table.cell(tb, 5, row, st == 4 or st == 2 ? f_fmt(array.get(aSp, k), "#.##") : "-",
+                 text_color = color.white, text_size = sz)
+            table.cell(tb, 6, row, st == 4 ? f_fmt(f_qty(array.get(aA, k)), "#.###") : "-",
+                 text_color = color.white, text_size = sz)
+            table.cell(tb, 7, row, st == 2 ? str.tostring(array.get(aB, k)) : "-",
+                 text_color = color.white, text_size = sz)
+            table.cell(tb, 8, row, na(ed) ? "-" : str.tostring(math.round(ed)), text_size = sz,
+                 text_color = not na(ed) and ed <= earnDays ? color.orange : color.silver)
+            row += 1

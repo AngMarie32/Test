@@ -4,6 +4,7 @@ A tested, statistically significant edge on US stocks and index ETFs, turned int
 
 - **TradingView** strategy for cash stocks, ETFs and index CFDs: [`tradingview/MR_Edge_RSI2_IBS.pine`](tradingview/MR_Edge_RSI2_IBS.pine) (Pine v6)
 - **TradingView** strategy for **stock perps** (MyFundedPerps): [`tradingview/MR_Edge_StockPerps.pine`](tradingview/MR_Edge_StockPerps.pine) (Pine v6)
+- **TradingView scanner** that watches 30 symbols from one chart with one alert: [`tradingview/MR_Edge_Scanner.pine`](tradingview/MR_Edge_Scanner.pine)
 - **NinjaTrader 8** strategy: [`ninjatrader/MREdgeRSI2IBS.cs`](ninjatrader/MREdgeRSI2IBS.cs)
 - Research code you can rerun: [`research/`](research/)
 
@@ -97,6 +98,28 @@ The full table is in `research/per_symbol_results.csv`.
 1. Open Pine Editor, paste `MR_Edge_RSI2_IBS.pine`, click **Add to chart** on a **daily** chart.
 2. Best candidates: SPY, QQQ, IWM, DIA and liquid large caps. Run it across a watchlist: each symbol only fires about 8 times a year.
 3. To get notified: create an alert on the strategy and use "Order fills and alert() function calls". The messages include the ticker and quantity.
+
+### Scanner (watch the whole basket with one alert)
+1. Add `MR_Edge_Scanner.pine` to a **daily `AMEX:SPY` chart**. Its bars close at 4pm ET, the same time as the stocks in the list.
+2. In settings:
+   - Choose **Execution mode**: *Cash / CFD* or *Stock perps*.
+   - Edit the 30-symbol watchlist. Untick a symbol to disable it.
+   - Set **Account size** and **Risk %** so the Qty column is right.
+   - For perps, set **Quantity decimals** to 3.
+3. Create **one alert**: Condition = *MR Edge Scanner* → **Any alert() function call**, set to *Once per bar close*. Each evening you get a single message such as:
+   `MR Edge Scanner [PERPS] | BUY: NVDA (qty 4.21, stop 168.40), AMD (qty 9.87, stop 141.05) | EXIT: AAPL`
+
+The **Status** column, sorted by urgency:
+
+| Status | Meaning |
+|---|---|
+| **EXIT** | A simulated position from an earlier signal hit its exit today (strength, time or stop) |
+| **BUY** | Setup confirmed. Cash: buy at the next open. Perps: buy now, after the close |
+| **BUY (ERN)** | Setup, but earnings are within the filter window. Skip it |
+| **IN TRADE** | A simulated position from an earlier signal is still open. Shows its stop and bars held |
+| **NEAR** | In an uptrend with RSI(2) under 30. Could trigger tomorrow |
+
+The scanner simulates positions from its own signals. It doesn't know your real fills. I checked its trade logic against the research backtest in Python: it matches to within 1–4% of the trade count. The gap exists because the scanner, like the strategies, can re-enter right after a stop-out, while the research blocked new entries until the stopped trade's normal exit date.
 
 ### Upcomers
 Based on third-party reviews (check their current rulebook):
