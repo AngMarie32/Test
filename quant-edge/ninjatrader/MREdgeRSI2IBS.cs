@@ -17,7 +17,8 @@ using NinjaTrader.NinjaScript.Indicators;
 //  NinjaTrader 8 port of quant-edge/tradingview/MR_Edge_RSI2_IBS.pine
 //
 //  Entry : Close > SMA(200) AND RSI(2) < 15 AND IBS < 0.25  -> buy next bar open
-//  Exit  : Close > prior High (next open) | time stop N bars | stop at entry - k*ATR(14)
+//  Exit  : Close > prior High (next open) | time stop N bars | stop at fill - k*ATR(14),
+//          attached at entry with SetStopLoss so the entry bar is protected
 //  Size  : risk % of account on stop distance (uses PointValue, so works for ES/MES/NQ/MNQ
 //          and for stocks). Trade is skipped if the risk budget can't afford 1 unit.
 //  Guards: trailing max drawdown halt, daily loss halt.
@@ -170,12 +171,7 @@ namespace NinjaTrader.NinjaScript.Strategies
             // ── Manage open position ──────────────────────────────────────
             if (Position.MarketPosition == MarketPosition.Long)
             {
-                if (UseStop)
-                {
-                    double stopPrice = Instrument.MasterInstrument.RoundToTickSize(
-                                           Position.AveragePrice - StopAtrMult * entryAtr);
-                    ExitLongStopMarket(0, true, Position.Quantity, stopPrice, "ATR stop", EntryName);
-                }
+                // Protective stop is attached at entry via SetStopLoss (see New entry).
 
                 int barsIn = BarsSinceEntryExecution(0, EntryName, 0);
 
@@ -222,6 +218,15 @@ namespace NinjaTrader.NinjaScript.Strategies
             }
 
             entryAtr = atr[0];
+
+            // Attach the stop BEFORE entering so it is live from the fill (protects the entry bar).
+            // Ticks mode anchors the stop to the actual fill price.
+            if (UseStop)
+            {
+                int stopTicks = Math.Max(1, (int)Math.Round(StopAtrMult * entryAtr / TickSize));
+                SetStopLoss(EntryName, CalculationMode.Ticks, stopTicks, false);
+            }
+
             Draw.ArrowUp(this, "MRsetup" + CurrentBar, true, 0, Low[0] - atr[0] * 0.3, Brushes.Teal);
             EnterLong(qty, EntryName);
         }

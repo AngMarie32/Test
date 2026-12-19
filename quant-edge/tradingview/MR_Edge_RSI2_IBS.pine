@@ -130,8 +130,14 @@ longSig = inWindow and trendOK and rsiV < rsiTh and ibs < ibsTh and earnOK and n
 var float entryAtr = na
 if longSig and qty >= minQty and qty > 0
     strategy.entry("MR Long", strategy.long, qty = qty,
-         alert_message = "MR Edge BUY " + syminfo.ticker + " qty " + str.tostring(qty))
+         alert_message = "MR Edge BUY " + syminfo.ticker + " qty " + str.tostring(qty) +
+         " | stop ~" + str.tostring(close - stopAtr * atrV, format.mintick))
     entryAtr := atrV
+    // Submit the stop with the entry so the entry bar itself is protected.
+    // (Estimated from the signal close; re-anchored to the real fill price from the next bar.)
+    if useStop
+        strategy.exit("Stop", from_entry = "MR Long", stop = close - stopAtr * atrV,
+             alert_message = "MR Edge STOP " + syminfo.ticker)
 
 inPos     = strategy.position_size > 0
 barsIn    = inPos ? bar_index - strategy.opentrades.entry_bar_index(0) : 0
