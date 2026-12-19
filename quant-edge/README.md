@@ -2,7 +2,8 @@
 
 A tested, statistically significant edge on US stocks and index ETFs, turned into:
 
-- **TradingView** strategy: [`tradingview/MR_Edge_RSI2_IBS.pine`](tradingview/MR_Edge_RSI2_IBS.pine) (Pine v6)
+- **TradingView** strategy for cash stocks, ETFs and index CFDs: [`tradingview/MR_Edge_RSI2_IBS.pine`](tradingview/MR_Edge_RSI2_IBS.pine) (Pine v6)
+- **TradingView** strategy for **stock perps** (MyFundedPerps): [`tradingview/MR_Edge_StockPerps.pine`](tradingview/MR_Edge_StockPerps.pine) (Pine v6)
 - **NinjaTrader 8** strategy: [`ninjatrader/MREdgeRSI2IBS.cs`](ninjatrader/MREdgeRSI2IBS.cs)
 - Research code you can rerun: [`research/`](research/)
 
@@ -108,16 +109,58 @@ Recommended settings:
 - Set **Max trailing drawdown** to 3.5% and **Daily loss limit** to 2%, slightly inside the firm's limits.
 - Set **Quantity decimals** to match the platform's lot step.
 
-### MyFundedPerps (crypto perpetuals): ⚠️ do not use this strategy there
-I tested the same rules on BTC, ETH and SOL. **Crypto has no reliable edge from this setup:**
+### MyFundedPerps: ✅ stock perps, with a funding check · ❌ not crypto perps
+
+**Strategy file:** [`tradingview/MR_Edge_StockPerps.pine`](tradingview/MR_Edge_StockPerps.pine). The study is in `research/perps.py`.
+
+**How it differs from the cash-stock version:**
+- **Run it on the cash stock's daily chart** (e.g. `NASDAQ:NVDA`), not the perp chart. A 24/7 perp's daily bar has a different high, low and close, so its RSI and IBS won't match the research. When the alert fires after 4pm ET, buy the **perp** right away. Perps trade after hours.
+- **Enter at the signal close, not the next open.** The backtest fills on the close to match. This alone is worth about +18 bp a trade on perps.
+- **Funding** is paid every 8 hours, weekends included. Trades last about 5.4 calendar days. Below are 12 stocks (AAPL, TSLA, NVDA, MSFT, AMZN, META, GOOGL, AMD, NFLX, AVGO, JPM, COST), 2015–2026, net of 0.005% fees and 5 bp slippage:
+
+| Funding per 8h | bp/trade | Win % | PF | t (date-clustered) |
+|---|---|---|---|---|
+| 0.00% | +73.6 | 70% | 1.59 | 4.3 |
+| **0.01% (typical)** | **+58.1** | **67%** | **1.44** | **3.3** |
+| 0.02% | +42.6 | 66% | 1.31 | 2.3 |
+| 0.03% | +27.1 | 64% | 1.18 | 1.3 ❌ |
+
+The script has a **funding gate**:
+- Type in the perp's live funding rate before you act on an alert.
+- Entries are blocked above 0.02% per 8 hours. Blocked setups show as an orange ×.
+- The stats table shows the estimated funding paid and the **net profit after funding**.
+
+**Per symbol, 2015–2026, after 0.01% funding:**
+
+| Symbol | Trades | Win % | Avg % | PF | Worst % |
+|---|---|---|---|---|---|
+| NVDA | 114 | 75 | +1.90 | 2.53 | −16.4 |
+| AVGO | 108 | 66 | +0.82 | 1.71 | −14.5 |
+| META | 100 | 73 | +0.66 | 1.63 | −15.2 |
+| AAPL | 109 | 68 | +0.55 | 1.57 | −10.9 |
+| AMD | 94 | 66 | +1.04 | 1.56 | −24.6 |
+| GOOGL | 101 | 70 | +0.49 | 1.54 | −8.3 |
+| AMZN | 103 | 68 | +0.65 | 1.52 | −13.2 |
+| NFLX | 106 | 68 | +0.69 | 1.51 | −21.3 |
+| MSFT | 97 | 68 | +0.39 | 1.36 | −10.4 |
+| COST | 95 | 67 | −0.06 | 0.94 | −7.7 |
+| TSLA | 78 | 58 | −0.45 | 0.87 | −25.9 |
+| JPM | 96 | 59 | −0.18 | 0.82 | −10.3 |
+
+**Stock-perp cautions:**
+- **Trade a basket, not your favourite.** Picking the best symbols from this table is hindsight. The basket-level statistics are the reliable part.
+- **TSLA lost money** in both periods. It trends and gaps too hard for mean reversion, so I'd leave it out.
+- **Earnings gaps caused the worst losses** (−15% to −26%). The earnings filter is ON by default and skips setups within 10 days of a report. Keep it on.
+- **Risk 0.5% per trade.** A gap through the stop can turn that into 2–3% on a single name.
+- **Check the venue's own rules:** funding interval, trading hours and weekend handling. I couldn't find MyFundedPerps' rulebook.
+
+**Crypto perps: still don't.** I tested the same rules on BTC, ETH and SOL. On BTC and ETH the strategy barely beat random entries, and on SOL it did far worse:
 
 | Coin | Trades | Strategy (bp/trade) | Random entry, same regime (bp) |
 |---|---|---|---|
 | BTC | 109 | 130 | 110 |
 | ETH | 65 | 188 | 108 |
 | SOL | 43 | 9 | 267 |
-
-On BTC and ETH the strategy barely beats random entries, and on SOL it does far worse. Crypto tends to trend rather than revert, so it needs its own research. That should be a separate study, probably on trend or breakout signals.
 
 ### NinjaTrader 8
 Paste `MREdgeRSI2IBS.cs` into a new strategy in the NinjaScript Editor and compile with F5. Run it on **daily** ES, NQ or RTY (or MES, MNQ, M2K for small accounts). Sizing uses `PointValue`. If the risk budget can't cover one contract, the trade is skipped and a line is printed to the output window.
@@ -140,4 +183,5 @@ cd research
 python edge_study.py              # candidate edge comparison
 python robustness.py              # clustering, parameter grid, stops, crypto
 python per_symbol.py              # per-symbol expectations
+python perps.py                   # stock-perp study: funding + after-hours entry
 ```
