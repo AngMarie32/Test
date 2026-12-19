@@ -70,6 +70,12 @@ useEarn   = input.bool(true,  "Skip entries before earnings",  group = grpP)
 earnDays  = input.int(10,     "…calendar days before earnings", minval = 1, group = grpP,
      tooltip = "Trades last ~5 calendar days plus a 10-bar time stop, so keep this >= 10.")
 
+grpC = "Position cap (portfolio)"
+maxPos    = input.int(4, "Max open positions across all symbols (0 = no cap)", minval = 0, maxval = 50, group = grpC,
+     tooltip = "A strategy only sees its own chart. Use the MR Edge Scanner to track the whole basket, then enter how many positions you hold on OTHER symbols below.")
+otherOpen = input.int(0, "Positions open on OTHER symbols right now", minval = 0, maxval = 50, group = grpC,
+     tooltip = "Update this from the scanner's 'open' count (minus this symbol). Applies to live signals only, not the historical backtest.")
+
 grpD = "Backtest window & display"
 startT    = input.time(timestamp("2005-01-01 00:00 +0000"), "Start date", group = grpD)
 endT      = input.time(timestamp("2099-12-31 00:00 +0000"), "End date",   group = grpD)
@@ -111,6 +117,10 @@ halted = ddHalt or dayHalt
 if halted and strategy.position_size != 0
     strategy.close_all(comment = ddHalt ? "DD halt" : "Daily halt")
 
+// Portfolio cap: other symbols' positions use slots (live bar only; backtest = this symbol alone)
+usedOther = barstate.isrealtime or barstate.islast ? otherOpen : 0
+capOK     = maxPos == 0 or usedOther < maxPos
+
 // ───────────────────────────── Sizing ─────────────────────────────
 f_round(q) =>
     m = math.pow(10, qtyDec)
@@ -124,7 +134,7 @@ qty      = f_round(math.min(qtyRisk, qtyCap))
 
 // ───────────────────────────── Signals & orders ─────────────────────────────
 setup   = inWindow and trendOK and rsiV < rsiTh and ibs < ibsTh and earnOK and not halted
-longSig = setup and fundOK and strategy.position_size == 0 and barstate.isconfirmed
+longSig = setup and fundOK and capOK and strategy.position_size == 0 and barstate.isconfirmed
 
 var float entryAtr = na
 if longSig and qty >= minQty and qty > 0
@@ -204,5 +214,5 @@ if showTbl and barstate.islast
     table.cell(tb, 1, 9, fundNow <= fundMax ? "OK (" + str.tostring(fundNow) + "%)" : "BLOCKED (" + str.tostring(fundNow) + "%)",
          text_color = fundNow <= fundMax ? color.lime : color.orange)
     table.cell(tb, 0, 10, "Status / next qty", text_color = color.white)
-    table.cell(tb, 1, 10, (halted ? "HALTED" : inPos ? "In trade" : "Flat") + " / " + str.tostring(qty),
-         text_color = halted ? color.red : inPos ? color.lime : color.white)
+    table.cell(tb, 1, 10, (halted ? "HALTED" : inPos ? "In trade" : not capOK ? "Cap full" : "Flat") + (maxPos > 0 ? " · slots " + str.tostring(otherOpen + (inPos ? 1 : 0)) + "/" + str.tostring(maxPos) : "") + " / " + str.tostring(qty),
+         text_color = halted ? color.red : inPos ? color.lime : not capOK ? color.orange : color.white)

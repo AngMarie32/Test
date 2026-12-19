@@ -1,5 +1,6 @@
 #region Using declarations
 using System;
+using System.Linq;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Windows.Media;
@@ -20,6 +21,10 @@ using NinjaTrader.NinjaScript.Indicators;
 //  Size  : risk % of account on stop distance (uses PointValue, so works for ES/MES/NQ/MNQ
 //          and for stocks). Trade is skipped if the risk budget can't afford 1 unit.
 //  Guards: trailing max drawdown halt, daily loss halt.
+//  Cap   : max open positions across the WHOLE ACCOUNT (live/sim). Counts real open positions
+//          and working MR entry orders on other instruments, plus a manual extra count.
+//          Several instances signalling on the same bar close can still race each other:
+//          keep 'Max open positions' one below your hard limit if that matters.
 //
 //  Install: NinjaScript Editor -> Strategies -> New -> paste this file -> F5 to compile.
 //  Run on a DAILY data series. Index futures (ES/NQ) map to the SPY/QQQ research results.
@@ -81,6 +86,10 @@ namespace NinjaTrader.NinjaScript.Strategies
                 MaxDrawdownPct   = 4.0;
                 UseDailyLossHalt = true;
                 DailyLossPct     = 2.0;
+                // Position cap
+                MaxOpenPositions = 4;
+                CountAccountPositions = true;
+                ExtraOpenPositions = 0;
             }
             else if (State == State.DataLoaded)
             {
@@ -104,6 +113,25 @@ namespace NinjaTrader.NinjaScript.Strategies
                                 ? Position.GetUnrealizedProfitLoss(PerformanceUnit.Currency, Close[0])
                                 : 0;
             return AccountSize + realized + unrealized;
+        }
+
+        // Positions (and working MR entry orders) on OTHER instruments in this account.
+        private int OtherOpenOnAccount()
+        {
+            if (Account == null || State != State.Realtime)
+                return 0;   // backtest/historical: this instrument only
+
+            int n = 0;
+            lock (Account.Positions)
+                n += Account.Positions.Count(p => p.MarketPosition != MarketPosition.Flat
+                                               && p.Instrument.FullName != Instrument.FullName);
+            lock (Account.Orders)
+                n += Account.Orders.Count(o => o.Name == EntryName
+                                            && o.Instrument.FullName != Instrument.FullName
+                                            && (o.OrderState == OrderState.Working
+                                                || o.OrderState == OrderState.Accepted
+                                                || o.OrderState == OrderState.Submitted));
+            return n;
         }
 
         protected override void OnBarUpdate()
@@ -166,6 +194,19 @@ namespace NinjaTrader.NinjaScript.Strategies
             bool setup = trendOk && rsi[0] < RsiThreshold && ibs < IbsThreshold;
             if (!setup)
                 return;
+
+            // ── Portfolio position cap ────────────────────────────────────
+            if (MaxOpenPositions > 0)
+            {
+                int others = (CountAccountPositions ? OtherOpenOnAccount() : 0)
+                             + (State == State.Realtime ? ExtraOpenPositions : 0);
+                if (others >= MaxOpenPositions)
+                {
+                    Print(string.Format("{0} MR Edge setup skipped on {1}: position cap full ({2}/{3})",
+                          Time[0], Instrument.FullName, others, MaxOpenPositions));
+                    return;
+                }
+            }
 
             double stopDist   = (UseStop ? StopAtrMult : 2.0) * atr[0];
             double pointValue = Instrument.MasterInstrument.PointValue;
@@ -249,6 +290,21 @@ namespace NinjaTrader.NinjaScript.Strategies
         [NinjaScriptProperty][Range(0.25, 100)]
         [Display(Name = "Daily loss limit (%)", Order = 4, GroupName = "4. Prop guards")]
         public double DailyLossPct { get; set; }
+
+        [NinjaScriptProperty][Range(0, 50)]
+        [Display(Name = "Max open positions (0 = no cap)", Order = 1, GroupName = "5. Position cap",
+                 Description = "Total positions allowed across the account, including this one.")]
+        public int MaxOpenPositions { get; set; }
+
+        [NinjaScriptProperty]
+        [Display(Name = "Count other positions in account", Order = 2, GroupName = "5. Position cap",
+                 Description = "Live/sim only: counts open positions and working MR entries on other instruments.")]
+        public bool CountAccountPositions { get; set; }
+
+        [NinjaScriptProperty][Range(0, 50)]
+        [Display(Name = "Extra positions held elsewhere", Order = 3, GroupName = "5. Position cap",
+                 Description = "Manual count of positions in OTHER accounts/platforms that should use slots. Live only.")]
+        public int ExtraOpenPositions { get; set; }
         #endregion
     }
 }

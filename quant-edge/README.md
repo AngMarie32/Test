@@ -92,6 +92,44 @@ The full table is in `research/per_symbol_results.csv`.
 
 **Why it works.** Inside an uptrend, a sharp 1–3 day selloff that closes near the low is usually liquidity-driven. It comes from forced selling and stop runs rather than new information, so it tends to bounce back. The 200-day filter avoids trading this setup in bear markets, where falling prices keep falling.
 
+## Position cap: limit how many trades are open at once
+
+**Why you need it.** In 2015–2026 the 30-symbol basket had 5 or more trades open on 28% of days and 10 or more on 11% of days. It peaked at **26 open at once** in the Feb 2020 crash, and one day in Sept 2016 had 21 new setups. Selloffs hit everything at once, so these trades win and lose together.
+
+**What the cap does.** This test runs the basket as one portfolio: 0.5% risk per trade, 3× ATR stop, and when there are more setups than free slots, the lowest RSI(2) goes first. Details in `research/portfolio_cap.py`.
+
+| Max open | Trades | CAGR | Max drawdown | Worst day | Sharpe | Max DD since 2015 |
+|---|---|---|---|---|---|---|
+| no cap | 5,441 | 9.7% | 17.6% | −9.8% | 0.89 | 17.6% |
+| 10 | 4,484 | 7.0% | 11.2% | −7.7% | 0.89 | 11.2% |
+| 6 | 3,474 | 5.0% | 8.1% | −4.6% | 0.88 | 8.1% |
+| **4 (default)** | 2,732 | 3.9% | 6.2% | −3.1% | 0.89 | 6.2% |
+| 3 | 2,250 | 3.2% | 5.3% | −2.0% | 0.89 | 5.3% |
+| 2 | 1,676 | 2.8% | 4.5% | −1.1% | 0.99 | 3.7% |
+
+The cap doesn't improve the edge: Sharpe stays about 0.9 at every setting. What it gives you is **control over the size of the swings**. Drawdown also scales roughly in line with risk %: halve the risk and the drawdown roughly halves.
+
+**Choosing settings for a prop account.** Aim for a *historical* max drawdown of about **half the firm's limit**, because future drawdowns can be worse than past ones.
+
+| Firm drawdown limit | Suggested settings | Historical max DD |
+|---|---|---|
+| 4% trailing | cap 3, risk 0.35% | ~3.7% |
+| 4% trailing (safer) | cap 2, risk 0.4% | ~3.6% |
+| 6% | cap 4, risk 0.45% | ~5.6% |
+| 10% | cap 4–6, risk 0.5% | 6–8% |
+
+> ⚠️ **Be realistic about prop evaluations.** With a tight drawdown limit, the settings that keep you safe make roughly 2–4% a year. That is too slow to hit a typical 8–10% profit target quickly. This edge suits a funded account with a loose drawdown rule, or your own capital, better than a fast evaluation.
+
+**Where the cap lives in each file:**
+
+| File | How it counts open positions | Setting(s) |
+|---|---|---|
+| `MR_Edge_Scanner.pine` | **Tracks the whole basket as one portfolio.** Extra setups show as `BUY (FULL)`, ranked by lowest RSI(2) | *Max open positions*, *Positions open outside this scanner*, *Max NEW entries per day* |
+| `MR_Edge_RSI2_IBS.pine` / `MR_Edge_StockPerps.pine` | A strategy only sees its own chart. Type in how many positions you hold on other symbols, using the scanner's "open" count | *Max open positions across all symbols*, *Positions open on OTHER symbols right now* (live bar only, so the backtest isn't affected) |
+| `MREdgeRSI2IBS.cs` (NinjaTrader) | **Automatic:** counts real open positions and working MR entry orders on other instruments in the account | *Max open positions*, *Count other positions in account*, *Extra positions held elsewhere* |
+
+In NinjaTrader, several instances firing on the same bar close can enter at once before any of them sees the others' orders. If your firm's cap is a hard limit, set *Max open positions* one below it.
+
 ## 3. Using it at each firm
 
 ### TradingView
@@ -207,4 +245,5 @@ python edge_study.py              # candidate edge comparison
 python robustness.py              # clustering, parameter grid, stops, crypto
 python per_symbol.py              # per-symbol expectations
 python perps.py                   # stock-perp study: funding + after-hours entry
+python portfolio_cap.py           # basket simulation with max-open-positions cap
 ```
