@@ -1,0 +1,135 @@
+//@version=6
+// Kaufman Efficiency Suite - strategy
+// Trend:    KAMA turns by more than its filter, ER is high, price agrees with the long-term trend.
+// Pullback: ER is low (noise), price stretches away from KAMA against the long-term trend; exit at KAMA.
+// Orders are decided on bar close and filled at the next open. The ATR stop is fixed at entry.
+// Costs below are futures-style (cash per contract). Change them under Properties for stocks or crypto.
+strategy("Kaufman Efficiency Strategy", shorttitle="KAUF-STRAT", overlay=true, pyramiding=0,
+     initial_capital=100000, default_qty_type=strategy.fixed, default_qty_value=1,
+     commission_type=strategy.commission.cash_per_contract, commission_value=2.5, slippage=1,
+     margin_long=0, margin_short=0, calc_on_every_tick=false, process_orders_on_close=false)
+
+// ───────────── Inputs
+string G0 = "Setups"
+string setupMode = input.string("Both", "Setups", options=["Both", "Trend", "Pullback"], group=G0)
+string dirMode   = input.string("Long only", "Direction", options=["Long only", "Short only", "Long and short"], group=G0)
+string G1 = "KAMA / Efficiency Ratio"
+int   erLen    = input.int(10, "Efficiency Ratio length", minval=2, group=G1)
+int   fastLen  = input.int(2, "Fast EMA length", minval=1, group=G1)
+int   slowLen  = input.int(30, "Slow EMA length", minval=2, group=G1)
+string G2 = "Turn filter"
+int   filtLen  = input.int(20, "Filter lookback", minval=2, group=G2)
+float filtMult = input.float(1.0, "Filter (x st.dev. of KAMA changes)", minval=0.0, step=0.1, group=G2)
+string G3 = "Regime / trend"
+float erTrend  = input.float(0.30, "ER at or above = efficient (trend)", minval=0.0, maxval=1.0, step=0.05, group=G3)
+float erNoise  = input.float(0.30, "ER below = noisy (pullback)", minval=0.0, maxval=1.0, step=0.05, group=G3)
+int   trendLen = input.int(200, "Long-term trend length (0 = off)", minval=0, group=G3)
+string G4 = "Pullback"
+float pullAtr  = input.float(1.0, "Distance from KAMA (x ATR)", minval=0.1, step=0.1, group=G4)
+int   maxBars  = input.int(10, "Pullback time exit (bars)", minval=1, group=G4)
+string G5 = "Risk"
+int   atrLen   = input.int(20, "ATR length", minval=1, group=G5)
+float stopAtr  = input.float(3.0, "Stop (x ATR)", minval=0.1, step=0.25, group=G5)
+string sizeMode = input.string("Fixed quantity", "Position sizing", options=["Fixed quantity", "Risk % of equity"], group=G5)
+float fixedQty = input.float(1, "Fixed quantity", minval=0.0001, group=G5)
+float riskPct  = input.float(1.0, "Risk % of equity", minval=0.01, step=0.1, group=G5)
+float maxQty   = input.float(10, "Maximum quantity (risk sizing)", minval=0.0001, group=G5)
+
+bool longsOn  = dirMode != "Short only"
+bool shortsOn = dirMode != "Long only"
+bool trendOn  = setupMode != "Pullback"
+bool pullOn   = setupMode != "Trend"
+
+// ───────────── Efficiency Ratio and KAMA
+float path = math.sum(math.abs(close - nz(close[1], close)), erLen)
+float net  = math.abs(close - close[erLen])
+float er   = nz(path > 0 ? net / path : 0.0)
+float fastSC = 2.0 / (fastLen + 1)
+float slowSC = 2.0 / (slowLen + 1)
+float sc = math.pow(er * (fastSC - slowSC) + slowSC, 2)
+var float kama = na
+kama := na(kama[1]) or bar_index < erLen ? close : kama[1] + sc * (close - kama[1])
+
+// ───────────── KAMA direction: it must reverse by more than the filter
+float kChg = kama - nz(kama[1], kama)
+float filt = filtMult * ta.stdev(kChg, filtLen)
+var int   dir = 0
+var float ext = na
+if bar_index > erLen + filtLen
+    if dir == 0
+        dir := kChg > 0 ? 1 : kChg < 0 ? -1 : 0
+        ext := kama
+    else if dir == 1
+        ext := math.max(ext, kama)
+        if ext - kama > filt
+            dir := -1
+            ext := kama
+    else
+        ext := math.min(ext, kama)
+        if kama - ext > filt
+            dir := 1
+            ext := kama
+
+// ───────────── Long-term trend bias
+float ma    = ta.sma(close, math.max(trendLen, 1))
+float maPrv = ma[1]
+bool biasUp = trendLen == 0 or (close > ma and ma > maPrv)
+bool biasDn = trendLen == 0 or (close < ma and ma < maPrv)
+
+// ───────────── Setups
+float atr = ta.atr(atrLen)
+bool warm = bar_index > math.max(trendLen, erLen + filtLen) + 10
+var bool used = false       // one trend entry per KAMA turn
+if dir != nz(dir[1])
+    used := false
+
+int pos = strategy.position_size > 0 ? 1 : strategy.position_size < 0 ? -1 : 0
+bool trendLong  = warm and trendOn and longsOn and not used and pos != 1 and dir == 1 and er >= erTrend and kChg > 0 and close > kama and biasUp
+bool trendShort = warm and trendOn and shortsOn and not used and pos != -1 and dir == -1 and er >= erTrend and kChg < 0 and close < kama and biasDn
+bool pullLong   = warm and pullOn and longsOn and pos == 0 and er < erNoise and close < kama - pullAtr * atr and biasUp
+bool pullShort  = warm and pullOn and shortsOn and pos == 0 and er < erNoise and close > kama + pullAtr * atr and biasDn
+
+// ───────────── Sizing
+float stopDist = stopAtr * atr
+bool wholeUnits = syminfo.type != "crypto" and syminfo.type != "forex"
+calcQty() =>
+    float q = fixedQty
+    if sizeMode == "Risk % of equity"
+        float raw = strategy.equity * riskPct / 100 / (stopDist * syminfo.pointvalue)
+        q := math.min(wholeUnits ? math.floor(raw) : raw, maxQty)
+    q
+float qty = calcQty()
+bool sized = not na(qty) and qty > 0
+
+// ───────────── Orders
+var int   kind = 0          // 1 = trend, 2 = pullback
+var float stopPx = na
+int held = strategy.opentrades > 0 ? bar_index - strategy.opentrades.entry_bar_index(strategy.opentrades - 1) : 0
+
+if trendLong or trendShort
+    used := true
+
+if (trendLong or trendShort) and sized
+    kind := 1
+    stopPx := math.round_to_mintick(trendLong ? close - stopDist : close + stopDist)
+    string id = trendLong ? "Trend L" : "Trend S"
+    strategy.entry(id, trendLong ? strategy.long : strategy.short, qty=qty)
+    strategy.exit("Stop " + id, from_entry=id, stop=stopPx, comment="Stop")
+else if pos != 0 and kind == 1 and dir != pos
+    strategy.close_all(comment="KAMA turn")
+else if pos != 0 and kind == 2 and (pos * (close - kama) >= 0 or held >= maxBars)
+    strategy.close_all(comment=held >= maxBars ? "Time" : "At KAMA")
+else if (pullLong or pullShort) and sized
+    kind := 2
+    stopPx := math.round_to_mintick(pullLong ? close - stopDist : close + stopDist)
+    string id = pullLong ? "Pull L" : "Pull S"
+    strategy.entry(id, pullLong ? strategy.long : strategy.short, qty=qty)
+    strategy.exit("Stop " + id, from_entry=id, stop=stopPx, comment="Stop")
+
+// ───────────── Plots
+color cUp = color.new(#26a69a, 0)
+color cDn = color.new(#ef5350, 0)
+plot(kama, "KAMA", color=dir == 1 ? cUp : dir == -1 ? cDn : color.gray, linewidth=2)
+plot(trendLen > 0 ? ma : na, "Trend average", color=color.new(color.blue, 30))
+plot(pos != 0 ? stopPx : na, "Stop", color=color.new(color.orange, 0), style=plot.style_linebr)
+bgcolor(er < erNoise ? color.new(color.gray, 92) : na, title="Noisy regime")

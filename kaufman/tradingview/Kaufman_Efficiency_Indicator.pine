@@ -1,0 +1,104 @@
+//@version=6
+// Kaufman Efficiency Suite - indicator
+// KAMA + Efficiency Ratio regime + long-term trend filter, with trend and pullback signals.
+// Efficiency Ratio is drawn in its own pane; KAMA, trend average and signals are drawn on price.
+// Signals are confirmed on bar close and do not repaint.
+indicator("Kaufman Efficiency Suite", shorttitle="KAUF-ER", overlay=false, max_labels_count=500)
+
+// ───────────── Inputs
+string G1 = "KAMA / Efficiency Ratio"
+int   erLen    = input.int(10, "Efficiency Ratio length", minval=2, group=G1)
+int   fastLen  = input.int(2, "Fast EMA length", minval=1, group=G1)
+int   slowLen  = input.int(30, "Slow EMA length", minval=2, group=G1)
+string G2 = "Turn filter"
+int   filtLen  = input.int(20, "Filter lookback", minval=2, group=G2)
+float filtMult = input.float(1.0, "Filter (x st.dev. of KAMA changes)", minval=0.0, step=0.1, group=G2)
+string G3 = "Regime / trend"
+float erTrend  = input.float(0.30, "ER at or above = efficient (trend)", minval=0.0, maxval=1.0, step=0.05, group=G3)
+float erNoise  = input.float(0.30, "ER below = noisy (pullback)", minval=0.0, maxval=1.0, step=0.05, group=G3)
+int   trendLen = input.int(200, "Long-term trend length (0 = off)", minval=0, group=G3)
+string G4 = "Pullback"
+int   atrLen   = input.int(20, "ATR length", minval=1, group=G4)
+float pullAtr  = input.float(1.0, "Distance from KAMA (x ATR)", minval=0.1, step=0.1, group=G4)
+string G5 = "Display"
+bool  longsOn  = input.bool(true, "Show long signals", group=G5)
+bool  shortsOn = input.bool(true, "Show short signals", group=G5)
+bool  showBg   = input.bool(true, "Shade noisy regime", group=G5)
+
+// ───────────── Efficiency Ratio and KAMA
+float path = math.sum(math.abs(close - nz(close[1], close)), erLen)
+float net  = math.abs(close - close[erLen])
+float er   = nz(path > 0 ? net / path : 0.0)
+float fastSC = 2.0 / (fastLen + 1)
+float slowSC = 2.0 / (slowLen + 1)
+float sc = math.pow(er * (fastSC - slowSC) + slowSC, 2)
+var float kama = na
+kama := na(kama[1]) or bar_index < erLen ? close : kama[1] + sc * (close - kama[1])
+
+// ───────────── KAMA direction: it must reverse by more than the filter
+float kChg = kama - nz(kama[1], kama)
+float filt = filtMult * ta.stdev(kChg, filtLen)
+var int   dir = 0
+var float ext = na
+if bar_index > erLen + filtLen
+    if dir == 0
+        dir := kChg > 0 ? 1 : kChg < 0 ? -1 : 0
+        ext := kama
+    else if dir == 1
+        ext := math.max(ext, kama)
+        if ext - kama > filt
+            dir := -1
+            ext := kama
+    else
+        ext := math.min(ext, kama)
+        if kama - ext > filt
+            dir := 1
+            ext := kama
+
+// ───────────── Long-term trend bias
+float ma    = ta.sma(close, math.max(trendLen, 1))
+float maPrv = ma[1]
+bool biasUp = trendLen == 0 or (close > ma and ma > maPrv)
+bool biasDn = trendLen == 0 or (close < ma and ma < maPrv)
+
+// ───────────── Signals
+float atr = ta.atr(atrLen)
+bool warm = bar_index > math.max(trendLen, erLen + filtLen) + 10
+var bool used = false
+if dir != nz(dir[1])
+    used := false
+
+bool effUp = dir == 1 and er >= erTrend and kChg > 0 and close > kama and biasUp
+bool effDn = dir == -1 and er >= erTrend and kChg < 0 and close < kama and biasDn
+bool trendLong  = warm and longsOn and effUp and not used
+bool trendShort = warm and shortsOn and effDn and not used
+if trendLong or trendShort
+    used := true
+
+bool pullUp = warm and longsOn and er < erNoise and close < kama - pullAtr * atr and biasUp
+bool pullDn = warm and shortsOn and er < erNoise and close > kama + pullAtr * atr and biasDn
+bool pullLong  = pullUp and not pullUp[1]
+bool pullShort = pullDn and not pullDn[1]
+
+// ───────────── Efficiency Ratio pane
+color cUp = color.new(#26a69a, 0)
+color cDn = color.new(#ef5350, 0)
+color cNo = color.new(#9e9e9e, 0)
+plot(er, "Efficiency Ratio", color=er >= erTrend ? (close >= close[erLen] ? cUp : cDn) : cNo, style=plot.style_columns)
+hline(1.0, "Max", color=color.new(color.gray, 80))
+plot(erTrend, "Trend threshold", color=color.new(color.orange, 20))
+
+// ───────────── Price chart
+plot(kama, "KAMA", color=dir == 1 ? cUp : dir == -1 ? cDn : cNo, linewidth=2, force_overlay=true)
+plot(trendLen > 0 ? ma : na, "Trend average", color=color.new(color.blue, 30), force_overlay=true)
+bgcolor(showBg and er < erNoise ? color.new(color.gray, 92) : na, title="Noisy regime", force_overlay=true)
+plotshape(trendLong and barstate.isconfirmed, "Trend long", shape.triangleup, location.belowbar, cUp, size=size.small, text="T", textcolor=cUp, force_overlay=true)
+plotshape(trendShort and barstate.isconfirmed, "Trend short", shape.triangledown, location.abovebar, cDn, size=size.small, text="T", textcolor=cDn, force_overlay=true)
+plotshape(pullLong and barstate.isconfirmed, "Pullback long", shape.circle, location.belowbar, cUp, size=size.tiny, text="P", textcolor=cUp, force_overlay=true)
+plotshape(pullShort and barstate.isconfirmed, "Pullback short", shape.circle, location.abovebar, cDn, size=size.tiny, text="P", textcolor=cDn, force_overlay=true)
+
+// ───────────── Alerts
+alertcondition(trendLong and barstate.isconfirmed, "Trend long", "Kaufman trend LONG on {{ticker}} {{interval}} at {{close}}")
+alertcondition(trendShort and barstate.isconfirmed, "Trend short", "Kaufman trend SHORT on {{ticker}} {{interval}} at {{close}}")
+alertcondition(pullLong and barstate.isconfirmed, "Pullback long", "Kaufman pullback LONG on {{ticker}} {{interval}} at {{close}}")
+alertcondition(pullShort and barstate.isconfirmed, "Pullback short", "Kaufman pullback SHORT on {{ticker}} {{interval}} at {{close}}")
