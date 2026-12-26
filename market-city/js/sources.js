@@ -11,7 +11,7 @@ function readSource(src, d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.strategies) && !Array.isArray(d.events) && !Array.isArray(d.alerts)) throw new Error('sent a reply this page cannot read.');
   const own = id => src.id + '.' + word(id, 90), list = x => Array.isArray(x) ? x : [];
   return {
-    strategies: list(d.strategies).filter(s => s && s.id != null).map((s, i) => ({ id: own(s.id), raw: word(s.id, 90), src: src.id, name: word(s.name, 60) || 'Unnamed strategy', platform: word(s.platform, 30), market: word(s.market, 40), account: word(s.account, 30), pv: figure(s.pv) > 0 ? figure(s.pv) : null, at: figure(s.at) || i, token: src.inbox && s.token ? word(s.token) : '' })),
+    strategies: list(d.strategies).filter(s => s && s.id != null).map((s, i) => ({ id: own(s.id), raw: word(s.id, 90), src: src.id, name: word(s.name, 60) || 'Unnamed strategy', platform: word(s.platform, 30), market: word(s.market, 40), account: word(s.account, 30), pv: figure(s.pv) > 0 ? figure(s.pv) : src.id === 'tp' ? pointValue(s.market, true) : null, at: figure(s.at) || i, token: src.inbox && s.token ? word(s.token) : '' })),
     events: list(d.events).filter(e => Array.isArray(e) && /^\d{12,14}-/.test(e[0]) && e[1] && typeof e[1] === 'object').map(([id, e]) => {
       const o = { s: own(e.s) }; if (e.a === 'b' || e.a === 's') { o.a = e.a; o.q = figure(e.q) > 0 ? figure(e.q) : 1; } for (const k of ['p', 'm', 'v', 'c', 'n']) { const x = figure(e[k]); if (x !== undefined) o[k] = x; }
       for (const k of ['k', 'f', 'x', 'w']) if (e[k]) o[k] = word(e[k], 200); if (e.t) o.t = 1; return [word(id, 120), o]; }),
@@ -38,9 +38,11 @@ Output:
   "more": false
 }
 
-strategies: every strategy I own, including ones that have not traded. pv is dollars per point for one contract or share. If one strategy trades several markets, or trades both paper and live, return one entry for each combination with its own id.
-events: one entry per confirmed fill, both entries and exits, oldest first. Do not include signals that were rejected, ignored, pending or never filled. a is b for a buy and s for a sell. q is the filled size. p is the average fill price. m is the strategy's position after the fill, positive for long, negative for short, 0 for flat. c is the commission for that fill in dollars. x is the unique fill id.
-The event id is the time the row was saved, in epoch milliseconds, then a dash, then the fill id. Sort by that same time and id. Return only events after "since", at most 1000, and set "more" to true when others remain. Without "since", start from my oldest fill.
+strategies: every strategy on my Strategies page, including ones with no trades yet. market is the symbol, such as NQ. pv is the dollars per point this app already uses for its own profit: NQ 20, GC 100, RTY 50, ES 50, YM 5, and 1 for stocks. If one strategy trades several markets or accounts, return one entry for each combination with its own id. account is "Paper" for simulated trades and "Live" for real ones.
+events: build these from the same paired trades that make up the trade log and Realized P&L on the Accounts & Trades page. Include paper trades. Do not wait for NinjaTrader fills, and do not use raw signals or fills that are not part of a trade. Each trade gives one event for its entry and, once it is closed, one more for its exit. A long trade is "b" then "s". A short trade is "s" then "b". q is the quantity. p is the entry or exit price. m is the strategy's position after that event, positive for long, negative for short, 0 for flat. c is the commission, only if it is stored and not already in the price. x is the trade id followed by "-in" or "-out".
+The event id is the entry or exit time in epoch milliseconds, then a dash, then x. Sort by that time. When an exit and an entry have the same time, put the exit first. Return only events after "since" in that order, at most 1000, and set "more" to true when others remain. Without "since", start from my oldest trade, and do not stop at the newest 1000 signals.
+
+Check before you finish: for each strategy, add up the profit of its closed trades from these events. It must equal the Realized P&L on the Accounts & Trades page for the same trades. Tell me both numbers.
 
 ${RULES}
 
