@@ -1,0 +1,71 @@
+:root{color-scheme:dark;--glass:rgba(18,23,36,.88);--line:rgba(190,205,235,.2);--ink:#f3f6fc;--soft:#b9c4da;--up:#35d98a;--flat:#ffb638;--down:#ff5476;--info:#55c1ff;--none:#94a0b8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#232b3f;color:var(--ink);font:500 16px/1.45 "Barlow Semi Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+#city{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#city:active{cursor:grabbing}
+button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 18px;cursor:pointer}
+button:hover{background:#2c3853}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+button.main{background:#f3f6fc;color:#141a29;border-color:#f3f6fc;font-weight:600}
+h1,h2,h3,p{margin:0}
+
+header{position:fixed;top:16px;left:20px;max-width:min(440px,calc(100% - 40px));pointer-events:none;text-shadow:0 1px 10px #10151f}
+h1{font-size:34px;font-weight:700;line-height:1.05}
+#verdict{font-size:18px;margin:4px 0 10px}
+#source{pointer-events:auto;font-size:15px}
+#source::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--flat);margin-right:8px}
+#source.live::before{background:var(--up)}
+
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;transition:opacity .3s}
+#labels.off{opacity:0;visibility:hidden}
+#labels button{position:absolute;left:0;top:0;pointer-events:auto;min-height:0;text-align:left;border-radius:6px;padding:5px 11px 6px;line-height:1.2;font-size:14px;color:var(--soft);white-space:nowrap;border:0;box-shadow:0 3px 14px rgba(8,11,20,.45);will-change:transform}
+#labels b{display:block;color:var(--ink);font-size:16px;font-weight:600}
+#labels i{font-style:normal;color:var(--c);margin-right:5px}
+#labels em{display:none;font-style:normal;color:var(--ink)}
+#labels button:hover,#labels button.hot{z-index:9999!important;background:#1d2740}
+#labels button:hover em,#labels button.hot em{display:block}
+
+nav{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:safe center;gap:8px;overflow-x:auto;padding:3px 16px;scrollbar-width:none}
+nav button{flex:none}
+nav button[aria-pressed=true]{background:#f3f6fc;color:#141a29}
+
+#room{position:fixed;right:20px;bottom:80px;width:min(390px,calc(100% - 40px));background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.roomhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#room h2{font-size:25px;line-height:1.1}
+#roomval{font-size:18px;margin:4px 0}
+#roomrule{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#room .row button{padding:0 14px}
+
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#151b2b;border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:2}
+.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 10px}
+.panelhead h2{font-size:28px;outline:none}
+#panelbody{overflow-y:auto;padding:0 20px 28px;flex:1}
+#panelbody>*+*{margin-top:16px}
+#panelbody h3{font-size:19px;margin-top:24px}
+.soft{color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
+.stats dt{color:var(--soft);font-size:15px}.stats dd{margin:0;font-size:25px;font-weight:600;line-height:1.15}
+dl{margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:500;color:var(--soft);text-align:right;vertical-align:bottom}
+td{text-align:right;white-space:nowrap}
+th,td{padding:8px 0 8px 12px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0;white-space:normal}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--flat)}.none{color:var(--none)}.info{color:var(--info)}
+svg{display:block;width:100%;height:210px}
+svg text{font-size:14px;fill:var(--soft)}
+.drop{border:1px dashed #6f7f9f;border-radius:12px;padding:18px}
+.drop.over{background:#22304e}
+
+@media(max-width:700px){
+  header{top:12px;left:16px}h1{font-size:28px}#verdict{font-size:16px;margin-bottom:6px}
+  nav{justify-content:flex-start;bottom:10px}
+  #room{right:10px;bottom:66px;width:calc(100% - 20px);padding:12px 14px}
+  #labels button{font-size:13px;padding:4px 8px}#labels b{font-size:14px}
+  .inroom h1,.inroom #verdict{display:none}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Market city</title>
+<meta name="claude:search" content="A 3D night city that shows the state of the market. Each building is a market district coloured by its signal, sending couriers to a central regime tower. Click a building to enter its office and read the monitors; open panels for rule backtests, imported NinjaTrader or TradingView trades, performance and live data. A trading dashboard drawn as a snowy isometric city, like a city-building game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="city" aria-label="3D city of market districts. Use the building buttons to enter an office."></canvas>
+<div id="labels"></div>
+
+<header>
+  <h1>Market city</h1>
+  <p id="verdict">Building the city…</p>
+  <button id="source" type="button">Sample data</button>
+</header>
+
+<section id="room" hidden aria-live="polite">
+  <div class="roomhead"><h2 id="roomname"></h2><strong id="roomsig"></strong></div>
+  <p id="roomval"></p>
+  <p id="roomrule"></p>
+  <div class="row">
+    <button id="prev" type="button">Previous</button>
+    <button id="next" type="button">Next</button>
+    <button id="back" type="button" class="main">Back to city</button>
+  </div>
+</section>
+
+<nav aria-label="Panels">
+  <button type="button" data-panel="backtests">Backtests</button>
+  <button type="button" data-panel="trades">Trades</button>
+  <button type="button" data-panel="performance">Performance</button>
+  <button type="button" data-panel="live">Live data</button>
+  <button type="button" id="reset">Reset view</button>
+</nav>
+
+<aside id="panel" hidden aria-labelledby="paneltitle">
+  <div class="panelhead"><h2 id="paneltitle" tabindex="-1"></h2><button id="close" type="button">Close</button></div>
+  <div id="panelbody"></div>
+</aside>
+<input id="csv" type="file" accept=".csv,.txt" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/office.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

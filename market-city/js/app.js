@@ -1,0 +1,149 @@
+/* Labels, navigation, panels, live data. */
+{
+  const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const usd = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) < 1000 ? 2 : 0 });
+  const pct = (n, d = 1) => signed(n * 100, d) + '%', pfs = n => n >= 99 ? '∞' : n.toFixed(2);
+  const NAV = ['regime', ...DISTRICTS.map(d => d.id), 'research'], NAMES = { regime: 'Regime', research: 'Research' };
+  DISTRICTS.forEach(d => NAMES[d.id] = d.name);
+  let state, scanned, room = null, panel = null, trades = sampleTrades(), tradeError = '';
+  const KEY = 'market-city-trades';
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.list && s.list.length) trades = s; } catch (e) { }
+
+  /* ---- labels over buildings ---- */
+  const labels = NAV.map(id => {
+    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b><i></i><span></span></b><small></small><em></em>';
+    b.querySelector('span').textContent = NAMES[id]; b.onclick = () => open(id); $('labels').append(b);
+    const k = World.buildings[id], up = id === 'regime' ? 7 : id === 'research' ? 7 : id === 'global' ? 6 : 5; return { id, b, v: V(k.pos.x, k.h + up, k.pos.z), w: 0, h: 0 };
+  });
+  const measure = () => labels.forEach(l => { l.w = l.b.offsetWidth; l.h = l.b.offsetHeight; });
+  const p = V();
+  function place() {
+    const W = innerWidth, H = innerHeight, done = [], head = document.querySelector('header').getBoundingClientRect();
+    labels.forEach(l => { p.copy(l.v).project(World.camera); l.z = p.z; l.x = (p.x + 1) / 2 * W - l.w / 2; l.y = (1 - p.y) / 2 * H - l.h; l.off = p.z > 1 || l.x + l.w < 0 || l.x > W; });
+    for (const l of [...labels].sort((a, b) => a.z - b.z)) { // nearest first; others step up out of the way
+      l.b.style.visibility = l.off ? 'hidden' : ''; if (l.off) continue;
+      l.x = Math.max(6, Math.min(W - l.w - 6, l.x)); if (l.x < head.right && l.y < head.bottom + 6) l.y = head.bottom + 6;
+      for (let n = 0; n < 12; n++) { const o = done.find(d => l.x < d.x + d.w + 4 && d.x < l.x + l.w + 4 && l.y < d.y + d.h + 4 && d.y < l.y + l.h + 4); if (!o) break; l.y = o.y - l.h - 5; }
+      done.push(l); l.b.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`; l.b.style.zIndex = Math.round((1 - l.z) * 5000);
+    }
+  }
+  World.on.frame = t => { if (!room) place(); Office.tick(t); };
+  World.on.pick = id => { if (!room) open(id); };
+  World.on.hover = id => { labels.forEach(l => l.b.classList.toggle('hot', !room && l.id === id)); World.el.style.cursor = !room && id ? 'pointer' : ''; };
+  World.on.resize = () => { measure(); if (room) Office.enter(room, 0); };
+
+  /* ---- state to screen ---- */
+  function refresh(store) {
+    state = compute(store); scanned = scan(store.spyLong); World.paint(state);
+    for (const l of labels) {
+      const r = state.d[l.id], s = l.id === 'research' ? null : SIG[r ? r.sig : state.state];
+      l.b.style.setProperty('--c', s ? s.hex : '#55c1ff'); l.b.querySelector('i').textContent = s ? s.mark : '◆';
+      l.b.querySelector('small').textContent = r ? r.value : l.id === 'regime' ? state.word : scanned ? `${scanned.passed} of ${scanned.rules.length} rules pass` : 'Waiting for prices';
+      l.b.querySelector('em').textContent = r ? (r.sig == null ? 'Sends nothing' : 'Sends ' + signed(r.sig, 0)) : 'Open office';
+    }
+    measure();
+    $('verdict').textContent = state.state == null ? 'Waiting for market data.' : `${state.word}. ${state.up} supportive, ${state.flat} neutral, ${state.down} risk.`;
+    $('source').textContent = store.sample ? 'Sample data' : 'Live · Robinhood'; $('source').classList.toggle('live', !store.sample);
+    if (room) { Office.draw(room, state, scanned); card(); if (World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel) show(panel);
+  }
+
+  /* ---- offices ---- */
+  function card() {
+    const r = state.d[room], s = room === 'research' ? null : SIG[r ? r.sig : state.state];
+    $('roomname').textContent = NAMES[room]; $('roomsig').textContent = s ? (room === 'regime' ? 'Score ' + signed(state.score, 0) : s.mark + ' ' + s.word) : scanned ? scanned.passed + ' pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
+    $('roomval').textContent = r ? r.value : room === 'regime' ? state.word : scanned ? 'Top rule: ' + scanned.rules[0].name : 'Waiting for prices';
+    $('roomrule').textContent = r ? r.reason : room === 'regime' ? `Adds the votes of ${state.n} districts. +3 or more is risk-on, −3 or less is risk-off.` : 'Scans simple long-only rules on daily SPY.';
+  }
+  function open(id) { if (location.hash !== '#' + id) location.hash = id; else route(); }
+  function route() {
+    const id = location.hash.slice(1); if (NAV.includes(id)) {
+      if (room === id) return; if (room) { Office.leave(); World.paint(state); }
+      room = id; document.body.classList.add('inroom'); $('labels').classList.add('off'); $('room').hidden = false; shut(); Office.draw(id, state, scanned); Office.enter(id, 1600); card();
+    } else if (room) { room = null; Office.leave(); World.paint(state); $('room').hidden = true; document.body.classList.remove('inroom'); $('labels').classList.remove('off'); World.home(1500); }
+  }
+  const step = n => open(NAV[(NAV.indexOf(room) + n + NAV.length) % NAV.length]), city = () => { location.hash = ''; };
+  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('back').onclick = city;
+  $('reset').onclick = () => { shut(); if (room) city(); else World.home(1200); };
+  addEventListener('hashchange', route);
+  addEventListener('keydown', e => { if (e.key === 'Escape') panel ? shut() : room && city(); else if (room && !panel && e.key === 'ArrowRight') step(1); else if (room && !panel && e.key === 'ArrowLeft') step(-1); });
+
+  /* ---- panels ---- */
+  function chart(host, sets, fmt) {
+    const svg = host.querySelector('svg'); if (!svg) return; const w = svg.clientWidth, h = 210, all = sets.flatMap(s => s.v), lo = Math.min(...all), hi = Math.max(...all);
+    const X = (i, n) => 4 + i / Math.max(1, n - 1) * (w - 78), Y = v => 190 - (v - lo) / (hi - lo || 1) * 170;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`); let last = -99;
+    const ends = sets.map(s => ({ s, y: Y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y); ends.forEach(e => { e.y = Math.max(e.y, last + 17); last = e.y; });
+    svg.innerHTML = [lo, hi].map(v => `<line x1="4" x2="${w - 74}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a4765"/>`).join('') + sets.map(s => `<polyline fill="none" stroke="${s.col}" stroke-width="2.2" stroke-linejoin="round" points="${s.v.map((v, i) => X(i, s.v.length).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`).join('') + ends.map(({ s, y }) => `<text x="${w - 68}" y="${y + 5}" style="fill:${s.col}">${fmt(s.v[s.v.length - 1])}</text>`).join('');
+  }
+  const stats = l => `<dl class="stats">${l.map(([a, b, c]) => `<div><dt>${a}</dt><dd class="${c || ''}">${b}</dd></div>`).join('')}</dl>`;
+  const importer = () => `<div class="drop" id="drop"><p>${trades.from === 'sample' ? 'These are sample trades. Load your own to replace them.' : `${trades.list.length} trades loaded from ${esc(trades.from)}.`}</p>
+    <p class="soft">NinjaTrader 8: right-click the Trades grid in Trade Performance, then export to CSV. TradingView: export the List of trades from the Strategy Tester. The file stays in this browser.</p>
+    <div class="row"><button type="button" class="main" id="load">Load a CSV</button>${trades.from === 'sample' ? '' : '<button type="button" id="clear">Remove my trades</button>'}</div>${tradeError ? `<p class="down" role="alert">${esc(tradeError)}</p>` : ''}</div>`;
+  const views = {
+    backtests: ['Backtests', () => !scanned ? '<p>SPY history has not loaded yet, so there is nothing to test.</p>' : (() => {
+      const s = scanned, r = s.rules[0];
+      return `<p>${s.passed} of ${s.rules.length} rules made at least 1.2 times what they lost in both halves of the test${state.store.sample ? ', on sample prices' : ''}.</p>
+      <h3>${esc(r.name)}</h3><p class="soft"><span class="info">Top rule</span> against buying and holding SPY, growth of 1</p><svg role="img" aria-label="Growth of the top rule and of buy and hold"></svg>
+      ${stats([['Rule net', pct(r.net)], ['Hold net', pct(s.holdNet)], ['Trades', r.n], ['Rule worst drop', (r.dd * 100).toFixed(1) + '%'], ['Hold worst drop', (s.holdDD * 100).toFixed(1) + '%']])}
+      <h3>Best 12 rules</h3><div class="scroll"><table><thead><tr><th>Rule</th><th>Trades</th><th>Factor, 1st half</th><th>Factor, 2nd half</th><th>Net</th></tr></thead><tbody>${s.rules.slice(0, 12).map(x => `<tr><td>${esc(x.name)}</td><td>${x.n}</td><td>${pfs(x.a)}</td><td>${pfs(x.b)}</td><td>${pct(x.net)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="soft">Long only, daily SPY. Signals on the close, fills at the next open, 0.02% cost per side. Testing this many rules guarantees some pass by luck, so treat a pass as a lead to test further.</p>`;
+    })(), b => scanned && chart(b, [{ v: scanned.hold.map(x => x.c), col: '#b9c4da' }, { v: scanned.rules[0].eq.map(x => x.c), col: '#55c1ff' }], v => v.toFixed(2))],
+    trades: ['Trades', () => `${importer()}<div class="scroll"><table><thead><tr><th>Exit</th><th>${trades.from === 'TradingView' ? 'Signal' : 'Market'}</th><th>Side</th><th>Profit</th></tr></thead><tbody>${trades.list.slice(-200).reverse().map(t => `<tr><td>${esc(t.when)}</td><td>${esc(t.what)}</td><td>${t.side}</td><td class="${t.pnl < 0 ? 'down' : 'up'}">${usd(t.pnl)}</td></tr>`).join('')}</tbody></table></div>`],
+    performance: ['Performance', () => { const s = tradeStats(trades.list); return `<p>${trades.from === 'sample' ? 'Sample trades' : 'Your ' + esc(trades.from) + ' trades'}: running profit over ${s.n} closed trades</p><svg role="img" aria-label="Running profit"></svg>
+      ${stats([['Net profit', usd(s.net), s.net < 0 ? 'down' : 'up'], ['Win rate', (s.win * 100).toFixed(0) + '%'], ['Profit factor', isFinite(s.pf) ? s.pf.toFixed(2) : '∞'], ['Average win', usd(s.avgW)], ['Average loss', usd(s.avgL)], ['Per trade', usd(s.exp)], ['Worst drop', usd(s.dd)]])}${importer()}`; },
+      b => { const s = tradeStats(trades.list); chart(b, [{ v: s.eq.map(x => x.c), col: s.net < 0 ? '#ff5476' : '#35d98a' }], usd); }],
+    live: ['Live data', () => `<p>${esc(liveText())}</p><div class="row"><button type="button" class="main" id="connect">${live.api ? 'Refresh now' : 'Try to connect'}</button></div>
+      <div class="scroll"><table><thead><tr><th>District</th><th>Votes on</th><th>Last bar</th><th>Vote</th></tr></thead><tbody>${DISTRICTS.map(d => { const r = state.d[d.id], b = r.series && r.series[r.series.length - 1]; return `<tr><td>${d.name}</td><td>${esc(d.keyName)}</td><td>${b ? esc(b.t) : 'None'}</td><td class="${SIG[r.sig].cls}">${SIG[r.sig].mark} ${r.sig == null ? 'None' : signed(r.sig, 0)}</td></tr>`; }).join('')}</tbody></table></div>
+      ${Object.keys(live.errors).length ? `<p class="down">Not loaded: ${esc(Object.entries(live.errors).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
+      <p class="soft">A district votes +1 when its series closes above both its 20 and 50 day averages, −1 when below both, and 0 in between. The dollar and volatility votes are reversed. Votes use finished daily bars; the prices on labels update about once a minute.</p>
+      <p class="soft">Funds stand in for the markets themselves: UUP for the dollar, USO for crude, HYG against IEF for credit spreads. This page can read prices only. It cannot place orders or see your account.</p>`]
+  };
+  function show(name) {
+    const fresh = panel !== name, body = $('panelbody'); panel = name; const [title, html, after] = views[name];
+    $('paneltitle').textContent = title; const y = body.scrollTop; body.innerHTML = html(); $('panel').hidden = false; if (after) after(body); body.scrollTop = fresh ? 0 : y;
+    document.querySelectorAll('[data-panel]').forEach(b => b.setAttribute('aria-pressed', b.dataset.panel === name)); if (fresh) $('paneltitle').focus();
+    const d = $('drop'); if (d) { $('load').onclick = () => $('csv').click(); const c = $('clear'); if (c) c.onclick = () => { trades = sampleTrades(); tradeError = ''; try { localStorage.removeItem(KEY); } catch (e) { } show(panel); };
+      d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over'); d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); take(e.dataTransfer.files[0]); }; }
+    const k = $('connect'); if (k) k.onclick = connect;
+  }
+  function shut() { panel = null; $('panel').hidden = true; document.querySelectorAll('[data-panel]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+  document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => panel === b.dataset.panel ? shut() : show(b.dataset.panel));
+  $('close').onclick = shut; $('source').onclick = () => show('live'); $('csv').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
+  addEventListener('resize', () => { if (panel && views[panel][2]) views[panel][2]($('panelbody')); });
+  async function take(file) {
+    if (!file) return; try { trades = readTrades(await file.text()); tradeError = ''; try { localStorage.setItem(KEY, JSON.stringify(trades)); } catch (e) { } } catch (e) { tradeError = e.message; } show(panel || 'trades');
+  }
+
+  /* ---- live prices through the viewer's Robinhood connector (read only) ---- */
+  const live = { api: null, status: 'idle', store: null, errors: {}, stops: [], at: null };
+  const SERVER = 'Robinhood', num = x => { const n = parseFloat(x); return isFinite(n) ? n : null; };
+  const liveText = () => ({ idle: 'Sample prices are showing. Real ones come from your Robinhood connector when this page is open on claude.ai.', asking: 'Asking Robinhood for prices. Allow the request if Claude shows one.', none: 'Sample prices are showing because no connector is available here. Open the page on claude.ai, signed in, with Robinhood connected.',
+    failed: 'Robinhood did not return prices, so sample prices are still showing.', on: `Prices from Robinhood${live.at ? ', received ' + new Date(live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}.` })[live.status];
+  const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const DENIED = ['needs_reauth', 'server_not_connected', 'selection_required', 'approval_denied', 'not_authorized', 'permission_denied'];
+  let timer; const later = () => { clearTimeout(timer); timer = setTimeout(() => { if (live.store && Object.keys(live.store.bars).length) refresh(live.store); else if (panel === 'live') show('live'); }, 250); };
+  function body(ev) { let d = ev.result.payload; if (typeof d === 'string') d = JSON.parse(d); return d && d.data || d || {}; }
+  function watch(label, tool, input, use, every) {
+    const stop = live.api.watchTool(SERVER, tool, input, ev => {
+      if (ev.type === 'error') { live.errors[label] = ev.error.code || 'error'; if (live.status !== 'on') live.status = 'failed'; if (DENIED.includes(ev.error.code) && live.status === 'on') { live.status = 'failed'; live.store = null; refresh(sampleStore()); } return later(); }
+      try { use(body(ev)); delete live.errors[label]; if (Object.keys(live.store.bars).length) live.status = 'on'; live.at = ev.result.cache && ev.result.cache.storedAt || Date.now(); } catch (e) { live.errors[label] = 'unreadable reply'; } later();
+    }, every ? { refetchInterval: every } : undefined); live.stops.push(stop);
+  }
+  const toBars = r => (r.bars || []).filter(b => !b.interpolated).map(b => ({ t: String(b.begins_at).slice(0, 10), o: num(b.open_price), h: num(b.high_price), l: num(b.low_price), c: num(b.close_price) })).filter(b => b.o && b.h && b.l && b.c);
+  async function connect() {
+    live.status = live.status === 'on' ? 'on' : 'asking'; if (panel === 'live') show('live');
+    const api = window.claude && claude.use ? await claude.use('mcp').catch(() => null) : null;
+    if (!api) { live.status = 'none'; if (panel === 'live') show('live'); return; }
+    live.stops.forEach(s => typeof s === 'function' && s()); live.stops = []; live.api = api; live.errors = {}; live.store = live.store || { sample: false, bars: {}, quotes: {}, vix: null, spyLong: null };
+    const bars = d => { for (const r of d.results || []) { const b = toBars(r); if (b.length > 2) live.store.bars[r.symbol] = b; } };
+    for (let i = 0; i < ALL_SYMS.length; i += 4) { const syms = ALL_SYMS.slice(i, i + 4); watch(syms.join(' '), 'get_equity_historicals', { symbols: syms, start_time: ago(270), interval: 'day' }, bars); }
+    watch('SPY history', 'get_equity_historicals', { symbols: ['SPY'], start_time: ago(1250), interval: 'day' }, d => { const r = (d.results || [])[0]; live.store.spyLong = r ? toBars(r) : null; });
+    watch('Latest prices', 'get_equity_quotes', { symbols: ALL_SYMS }, d => { for (const r of d.results || []) { const q = r.quote || {}, a = num(q.last_trade_price), b = num(q.last_non_reg_trade_price), prev = num(q.adjusted_previous_close), p = b && String(q.venue_last_non_reg_trade_time) > String(q.venue_last_trade_time) ? b : a; if (p && prev) live.store.quotes[r.symbol] = { p, prev }; } }, 60000);
+    watch('VIX', 'get_index_quotes', { symbols: ['VIX'] }, d => { const q = (d.quotes || [])[0]; live.store.vix = q ? num(q.value) : null; }, 60000);
+  }
+
+  refresh(sampleStore()); World.home(0);
+  if (NAV.includes(location.hash.slice(1))) route(); else if (!REDUCED) { World.camera.position.set(70, 95, 190); World.home(2600); }
+  World.start(); connect();
+  if (document.fonts) document.fonts.load('600 38px "Barlow Semi Condensed"').then(() => { measure(); World.setAlerts(state.alerts); if (room) Office.draw(room, state, scanned); }).catch(() => { });
+}
