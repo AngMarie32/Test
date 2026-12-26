@@ -33,34 +33,42 @@
   }
   const ask = (op, args = {}) => call(inbox, op, args.id ? { ...args, id: args.id.replace(/^in\./, '') } : args);
   const MISSING = ['server_not_connected', 'needs_reauth', 'selection_required', 'approval_denied', 'not_authorized', 'permission_denied', 'tool_not_found'];
-  async function readOne(s) { // everything new from one source
-    const all = [], seen = s.seen || (s.seen = new Set()); let r, since = s.cursor, pages = 0;
-    do { r = readSource(s, await call(s, 'read', since ? { since } : {})); const fresh = r.events.filter(e => !seen.has(e[0])); fresh.forEach(e => seen.add(e[0])); all.push(...fresh); if (r.events.length) since = r.events[r.events.length - 1][0]; } while (r.more && r.events.length && ++pages < 40);
-    s.cursor = since; s.defs = r.strategies; if (r.alerts) s.alerts = r.alerts; if (r.origin) link.origin = r.origin; s.state = 'on'; s.error = ''; s.at = Date.now(); return all;
+  /* Between full reads only newer trades are asked for. A full read starts over, so trades edited, added late or cleared
+     on the site change here too. Nothing is replaced until every page has arrived. */
+  const FULL = 3e5;
+  async function readOne(s) {
+    const full = !!s.cursor && !s.inbox && !document.hidden && Date.now() - s.fullAt > FULL, start = full || !s.cursor, had = s.all || (s.all = []), seen = new Set(start ? [] : had.map(e => e[0])), got = []; let r, since = start ? '' : s.cursor, pages = 0;
+    try {
+      do { r = readSource(s, await call(s, 'read', since ? { since } : {})); for (const e of r.events) if (!seen.has(e[0])) { seen.add(e[0]); got.push(e); } if (r.events.length) since = r.events[r.events.length - 1][0]; } while (r.more && r.events.length && ++pages < 40);
+    } catch (e) { s.fullAt = 0; throw e; }
+    s.cursor = since; s.defs = r.strategies; if (r.alerts) s.alerts = r.alerts; if (r.origin) link.origin = r.origin; s.state = 'on'; s.error = ''; s.at = Date.now(); if (start) s.fullAt = s.at;
+    if (!full) { had.push(...got); return { events: got }; }
+    s.all = got; const same = had.length <= got.length && had.every((e, i) => JSON.stringify(e) === JSON.stringify(got[i])); return same ? { events: got.slice(had.length) } : { events: got, reset: true };
   }
-  let busy = null; const pull = retry => busy || (busy = pullNow(retry).finally(() => busy = null));
+  let busy = null; const pull = retry => busy ? retry ? busy.then(() => pull(true)) : busy : (busy = pullNow(retry).finally(() => busy = null));
   async function pullNow(retry) {
-    clearTimeout(timer); const was = link.mode + src.map(s => s.state + s.error), use = (link.api ? src : [inbox]).filter(s => retry === true || s.state !== 'off' || !s.tried), old = new Set(src.flatMap(s => s.alerts || []).map(a => a.id)), knew = src.some(s => s.alerts);
+    clearTimeout(timer); if (retry) src.forEach(s => s.fullAt = 0); const was = link.mode + src.map(s => s.state + s.error), use = (link.api ? src : [inbox]).filter(s => retry === true || s.state !== 'off' || !s.tried), old = new Set(src.flatMap(s => s.alerts || []).map(a => a.id)), knew = src.some(s => s.alerts);
     const got = await Promise.all(use.map(async s => {
-      const first = s.state === 'off' || !s.at; s.tried = true; try { return { first, events: await readOne(s) }; } catch (e) {
+      const first = s.state === 'off' || !s.at; s.tried = true; try { const g = await readOne(s); return { first: first || !!g.reset, reset: g.reset && s.id + '.', events: g.events }; } catch (e) {
         if (!link.api) { if (link.mode === 'on') s.error = e.message; else if (e.message === 'unclaimed') link.mode = 'new'; else if (e.status === 401) link.mode = 'key'; else { link.mode = 'none'; if (e.status) s.error = e.message; } }
-        else if (MISSING.includes(e.code)) { s.state = 'off'; s.error = e.code === 'server_not_connected' ? '' : 'needs you to sign in or allow it.'; Object.assign(s, { defs: [], alerts: null, cursor: '', at: null, seen: null }); events = events.filter(x => !x[1].s.startsWith(s.id + '.')); }
+        else if (MISSING.includes(e.code)) { s.state = 'off'; s.error = e.code === 'server_not_connected' ? '' : 'needs you to sign in or allow it.'; Object.assign(s, { defs: [], alerts: null, cursor: '', at: null, all: null }); events = events.filter(x => !x[1].s.startsWith(s.id + '.')); }
         else s.error = e.message; return { first: true, events: [] };
       } }));
     const live = src.filter(s => s.state === 'on'); link.error = src.filter(s => s.error && s.state === 'on').map(s => (link.api ? s.server + ': ' : '') + s.error.replace(/\.?$/, '.')).join(' ');
     if (live.length) {
       const opening = sample; if (sample) { wipe(); sample = false; } link.mode = 'on'; link.at = Math.max(...live.map(s => s.at)); alerts = src.flatMap(s => s.alerts || []).sort((a, b) => b.at - a.at);
-      const strategies = live.flatMap(s => s.defs); take({ strategies, events: got.filter(g => g.first).flatMap(g => g.events) }, true); if (!opening) take({ strategies, events: got.filter(g => !g.first).flatMap(g => g.events) }, false); else take({ strategies, events: got.filter(g => !g.first).flatMap(g => g.events) }, true);
+      const strategies = live.flatMap(s => s.defs), redone = got.filter(g => g.reset).map(g => g.reset), of = id => redone.some(x => id.startsWith(x)); if (redone.length) { events = events.filter(e => !of(e[1].s)); for (const id of [...books.keys()]) if (of(id)) books.delete(id); }
+      take({ strategies, events: got.filter(g => g.first).flatMap(g => g.events) }, true); if (!opening) take({ strategies, events: got.filter(g => !g.first).flatMap(g => g.events) }, false); else take({ strategies, events: got.filter(g => !g.first).flatMap(g => g.events) }, true);
       if (knew && alerts.some(a => !old.has(a.id) && a.status !== 'closed')) Sound.play('watch');
     } else if (link.api) { link.mode = 'none'; if (!sample) samples(); }
-    if (was !== link.mode + src.map(s => s.state + s.error) || link.error) { draw(); if (App.panel === 'strategies' && !$('panelbody').contains(document.activeElement)) App.show('strategies'); }
+    if (was !== link.mode + src.map(s => s.state + s.error) || link.error || got.some(g => g.reset)) { draw(); if (App.panel === 'strategies' && !$('panelbody').contains(document.activeElement)) App.show('strategies'); }
     if (live.length) timer = setTimeout(pull, document.hidden ? 60000 : 20000);
   }
   async function connect() {
     if (window.claude && claude.use) { link.api = await claude.use('mcp').catch(() => null); if (!link.api) { link.mode = 'none'; return draw(); } } else if (!location.protocol.startsWith('http')) { link.mode = 'none'; return draw(); }
     await pull(true);
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && link.mode === 'on') pull(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden || link.mode !== 'on') return; src.forEach(s => { if (Date.now() - s.fullAt > 6e4) s.fullAt = 0; }); pull(); });
 
   /* ---- village labels ---- */
   const tag = (id, near) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'house'; b.innerHTML = '<b><i></i><span></span></b><small></small>'; b.onclick = () => visit(id); $('labels').append(b); const l = { id, b, v: V(0, 0, 0), w: 0, h: 0, near }; extra.push(l); return l; };
@@ -150,7 +158,7 @@
     const d = defs.find(x => x.id === chosen); if (d) return detail(d); chosen = null;
     const list = `<ul class="slist">${defs.map(x => { const [p, c] = side(books.get(x.id).pos); return `<li><button type="button" data-pick="${esc(x.id)}"><b>${esc(x.name)}</b><span class="${c}">${p}</span><span class="soft">${esc([books.get(x.id).market, x.platform].filter(Boolean).join(' · '))}</span><span>${money(numbers.get(x.id).today)} today</span></button></li>`; }).join('')}</ul>`;
     if (link.mode !== 'on') return setup() + `<h3>Sample village</h3>${list}`;
-    if (inbox.state !== 'on') return `${link.error ? `<p class="down" role="alert">Not updating: ${esc(link.error)}</p>` : ''}${defs.length ? `<h3>In the village</h3>${list}` : '<p>Connected. No strategies have been sent yet.</p>'}<p class="soft">To add a strategy, connect it in Trade Pulse as you do now. Its house appears here by itself.</p>${sourceList()}`;
+    if (inbox.state !== 'on') return `${link.error ? `<p class="down" role="alert">Not updating: ${esc(link.error)}</p>` : ''}${defs.length ? `<h3>In the village</h3>${list}` : '<p>Connected. No strategies have been sent yet.</p>'}<p class="soft">To add a strategy, connect it in Trade Pulse as you do now. Its house appears here by itself. Trades you change or clear on your sites change here within 5 minutes, or press Check again.</p>${sourceList()}`;
     return `${freshKey ? keyBox() : ''}${link.error ? `<p class="down" role="alert">Not updating: ${esc(link.error)}</p>` : ''}${defs.length ? `<h3>In the village</h3>${list}` : '<p>Your village is ready for its first house.</p>'}
       <h3>Add a TradingView strategy</h3><p>Each one gets its own webhook link. Your Pine script stays as it is.</p>${form()}
       <h3>Add NinjaTrader strategies</h3><p>One add-on reports all of them. A strategy gets its house after its first fill.</p>${ninja ? steps(['In NinjaTrader, open New, then NinjaScript Editor.', 'Right-click AddOns and add a new add-on named MarketCityReporter.', 'Replace everything in it with this code and press F5 to compile.', 'Look for "Market City: watching strategy fills" in the NinjaScript Output window. If it is not there, restart NinjaTrader.']) + field('ncode', 'Add-on code. Your private link is already inside.', ninjaAddOn(hookUrl(ninja)), 9) + '<button type="button" id="nfresh">Replace the link</button>' : '<button type="button" id="ninja">Get the add-on</button>'}${freshKey ? '' : connector()}${link.api ? sourceList() : ''}`;

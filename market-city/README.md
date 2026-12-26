@@ -46,6 +46,10 @@ On the published page, strategies and alerts arrive through claude.ai custom con
 The Strategies panel holds the full request to paste into each Lovable project.
 The page only reads from the first two. It never places orders.
 
+The page asks for new trades every 20 seconds and re-reads the whole history every 5 minutes, when you come back to
+the page, and on Check again. Trades edited, added late or cleared on the site therefore change here too. Alerts are
+re-read in full every time.
+
 ## Optional inbox
 
 For strategies that do not go through Trade Pulse. Deploy this folder to Vercel with an Upstash Redis
