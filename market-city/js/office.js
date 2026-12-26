@@ -11,12 +11,16 @@ const Office = (() => {
   const lamp = new THREE.PointLight(0xffe3b5, 1.1, 34, 1.3); lamp.position.set(-2, 9.6, -3); g.add(lamp);
   const cool = new THREE.PointLight(0x8fb4ff, .7, 16, 1.4); cool.position.set(0, 5, 1); g.add(cool);
 
+  const cyl2 = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 28);
   /* desk */
   put(new THREE.BoxGeometry(13.4, .28, 3.6), deskM, 0, 2.1, 2.4); put(new THREE.BoxGeometry(13.4, .07, .07), light, 0, 1.95, .6);
   for (const x of [-6.2, 6.2]) put(new THREE.BoxGeometry(.3, 2, 3), deskM, x, 1, 2.5);
   const K = new THREE.Group(); M.add(K); put(new THREE.BoxGeometry(2.7, .1, .85), black, 0, 2.3, 1, K);
   for (let r = 0; r < 3; r++) put(new THREE.BoxGeometry(2.5, .05, .16), mat(0x8b9abb), 0, 2.37, .75 + r * .25, K);
   put(new THREE.CylinderGeometry(.3, .25, .7, 20), mat(0xf2efe8), -.6, 2.6, 1.3); { const h = put(new THREE.TorusGeometry(.2, .05, 8, 16), mat(0xf2efe8), -.95, 2.6, 1.3); h.name = 'mug'; }
+
+  { const l = [[cyl2(.42, .3, .8).translate(-5.4, 2.65, 1.4), '#e9e4dc'], [cyl2(.38, .38, .05).translate(-5.4, 3.03, 1.4), '#3b2a20']]; for (let i = 0; i < 13; i++) { const s = new THREE.SphereGeometry(.5, 10, 8).scale(.24, 1, .06).translate(0, .5, 0).rotateX(.35 + (i % 3) * .28).rotateY(i * 2.4).translate(-5.4, 3, 1.4); l.push([s, ['#3f8f63', '#57a877', '#2f7a52'][i % 3]]); } put(join(l), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 0, 0, 0); // plant, pad and pen
+    put(join([[new THREE.BoxGeometry(1.5, .06, 1.1), '#2b3350'], [new THREE.BoxGeometry(1.4, .05, 1).translate(0, .04, 0), '#f6f3ea'], [new THREE.CylinderGeometry(.04, .04, 1, 8).rotateZ(1.571).rotateY(.7).translate(.2, .12, 0), '#d9486a']]), new THREE.MeshStandardMaterial({ vertexColors: true }), 1.2, 2.28, 1.3).rotation.y = .25; }
 
   /* chair and trader */
   const P = new THREE.Group(); P.position.set(3, 0, -1.1); P.scale.setScalar(.92); M.add(P);
@@ -89,11 +93,11 @@ const Office = (() => {
   function enter(id, ms) {
     const b = World.buildings[id]; for (const k in World.buildings) World.buildings[k].root.visible = k !== id; if (b.beam) b.beam.visible = false;
     const y = Math.max(16, b.h * .74); g.position.copy(b.pos).setY(y); if (id === 'regime') g.lookAt(-30, y, 30); else g.lookAt(0, y, 0);
-    g.visible = true; g.updateMatrixWorld(true); const tall = layout();
+    g.visible = World.inside = true; g.updateMatrixWorld(true); const tall = layout();
     const p = tall ? V(-1.2, 8.2, -14.6) : V(-4.4, 7.1, -9.2 * Math.max(1, 1.5 / World.camera.aspect)), t = tall ? V(0, 4.7, 3) : V(-.1, 4.3, 3);
     World.go(g.localToWorld(p), g.localToWorld(t), { minDistance: 6, maxDistance: 24, maxPolarAngle: 1.62, autoRotate: false }, ms);
   }
-  function leave() { g.visible = false; for (const k in World.buildings) World.buildings[k].root.visible = true; }
+  function leave() { g.visible = World.inside = false; for (const k in World.buildings) World.buildings[k].root.visible = true; }
   function setTheme(name) {
     look = LOOK[name]; if (name === 'wizard' && !study) study = Wizard.study(g, S, light);
     M.visible = name === 'modern'; if (study) study.show(name === 'wizard'); S.forEach(s => s.back.material = name === 'wizard' ? study.gold : black);

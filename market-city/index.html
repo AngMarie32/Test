@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Market city</title>
-<meta name="claude:search" content="A 3D world that shows the state of the market, with a wizard world and a modern city theme to switch between. Each building is a market district coloured by its signal, sending owls or darts to a central castle or tower. Click a building to enter its office and read the monitors; open panels for rule backtests, imported NinjaTrader or TradingView trades, performance and live data. A trading dashboard drawn as a snowy night city, like a city-building game.">
+<meta name="claude:search" content="A 3D world that shows the state of the market, with a wizard world and a modern city theme to switch between. Each building is a market district coloured by its signal, sending owls or darts to a central castle or tower. Click a building to enter its office and read the monitors; open panels for rule backtests, imported NinjaTrader or TradingView trades, performance and live data, turn on sounds, or start a hands-off camera tour. A trading dashboard drawn as a snowy night city, like a city-building game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Cinzel:wght@600;700&display=swap">
@@ -30,8 +30,15 @@
   </div>
 </section>
 
+<div id="fade"></div>
+<section id="tour" hidden>
+  <h2 id="tourname"></h2><p id="tourplace"></p><p id="tourtext"></p><p class="soft">Click anywhere to stop the tour</p>
+</section>
+
 <nav aria-label="Panels">
+  <button type="button" id="starttour">Tour</button>
   <button type="button" data-panel="themes">Themes</button>
+  <button type="button" data-panel="sound">Sound</button>
   <button type="button" data-panel="backtests">Backtests</button>
   <button type="button" data-panel="trades">Trades</button>
   <button type="button" data-panel="performance">Performance</button>
@@ -48,6 +55,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="js/data.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/world.js"></script>
 <script src="js/wizard.js"></script>
 <script src="js/office.js"></script>

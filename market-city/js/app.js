@@ -28,14 +28,20 @@
       l.y = Math.max(4, l.y); done.push(l); l.b.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`; l.b.style.zIndex = Math.round((1 - l.z) * 5000);
     }
   }
-  World.on.frame = t => { if (!room) place(); Office.tick(t); };
+  World.on.frame = t => { if (!room && !(tour && tour.close)) place(); Office.tick(t); };
+  World.on.weather = (t, s) => Sound.scene(t, s); World.on.thunder = () => Sound.play('thunder'); World.on.dragon = n => Sound.play(n); World.on.quality = () => { if (panel === 'themes') show('themes'); };
   World.on.pick = id => { if (!room) open(id); };
   World.on.hover = id => { labels.forEach(l => l.b.classList.toggle('hot', !room && l.id === id)); World.el.style.cursor = !room && id ? 'pointer' : ''; };
-  World.on.resize = () => { measure(); if (room) Office.enter(room, 0); };
+  World.on.resize = () => { measure(); if (tour) return shoot(0); if (room) Office.enter(room, 0); };
 
   /* ---- state to screen ---- */
+  function ring(old, now) { // sounds for real changes only, not for switching from sample to live
+    if (!old || old.store.sample !== now.store.sample) return; const fresh = now.alerts.filter(a => !old.alerts.some(b => b.text === a.text));
+    if (fresh.length) return Sound.play(fresh.some(a => a.kind < 0) ? 'warn' : fresh.some(a => a.kind > 0) ? 'good' : 'watch');
+    let d = 0; for (const { id } of DISTRICTS) { const a = old.d[id].sig, b = now.d[id].sig; if (a != null && b != null) d += Math.sign(b - a); } if (d) Sound.play(d > 0 ? 'up' : 'down');
+  }
   function refresh(store) {
-    state = compute(store); scanned = scan(store.spyLong); World.paint(state);
+    const old = state; state = compute(store); ring(old, state); scanned = scan(store.spyLong); World.paint(state);
     for (const l of labels) {
       const r = state.d[l.id], s = l.id === 'research' ? null : SIG[r ? r.sig : state.state];
       l.b.style.setProperty('--c', s ? s.hex : '#55c1ff'); l.b.querySelector('i').textContent = s ? s.mark : '◆';
@@ -45,13 +51,14 @@
     measure();
     $('verdict').textContent = state.state == null ? 'Waiting for market data.' : `${state.word}. ${state.up} supportive, ${state.flat} neutral, ${state.down} risk.`;
     $('source').textContent = store.sample ? 'Sample data' : 'Live · Robinhood'; $('source').classList.toggle('live', !store.sample);
-    if (room) { Office.draw(room, state, scanned); card(); if (World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel) show(panel);
+    if (room) { Office.draw(room, state, scanned); card(); if (World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel && panel !== 'sound' && panel !== 'themes') show(panel); if (tour) caption();
   }
 
   /* ---- themes: to add one, give World and Office a skin with the same name ---- */
   const THEMES = { wizard: ['Wizard world', 'A castle, owl post, broom riders and a sleeping dragon'], modern: ['Modern city', 'Glass towers, traffic and paper darts'] };
   const PLACES = { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', research: 'The Library' };
-  const SKIES = [['auto', 'Follow the market'], ['1', 'Risk-on'], ['0', 'Neutral'], ['-1', 'Risk-off']]; let sky = 'auto', theme = 'wizard';
+  const SKIES = [['auto', 'Follow the market'], ['1', 'Risk-on'], ['0', 'Neutral'], ['-1', 'Risk-off']]; let sky = 'auto', theme = 'wizard', quality = 'auto';
+  try { const q = localStorage.getItem('market-city-quality'); if (['auto', 'high', 'light'].includes(q)) quality = q; } catch (e) { }
   try { const t = localStorage.getItem('market-city-theme'); if (THEMES[t]) theme = t; } catch (e) { }
   function setTheme(name) {
     theme = name; document.body.dataset.world = name; try { localStorage.setItem('market-city-theme', name); } catch (e) { }
@@ -69,7 +76,7 @@
   function open(id) { if (location.hash !== '#' + id) location.hash = id; else route(); }
   function route() {
     const id = location.hash.slice(1); if (NAV.includes(id)) {
-      if (room === id) return; if (room) { Office.leave(); World.paint(state); }
+      if (room === id) return; Sound.play('door'); if (room) { Office.leave(); World.paint(state); }
       room = id; document.body.classList.add('inroom'); $('labels').classList.add('off'); $('room').hidden = false; shut(); Office.draw(id, state, scanned); Office.enter(id, 1600); card();
     } else if (room) { room = null; Office.leave(); World.paint(state); $('room').hidden = true; document.body.classList.remove('inroom'); $('labels').classList.remove('off'); World.home(1500); }
   }
@@ -78,6 +85,33 @@
   $('reset').onclick = () => { shut(); if (room) city(); else World.home(1200); };
   addEventListener('hashchange', route);
   addEventListener('keydown', e => { if (e.key === 'Escape') panel ? shut() : room && city(); else if (room && !panel && e.key === 'ArrowRight') step(1); else if (room && !panel && e.key === 'ArrowLeft') step(-1); });
+
+  /* ---- hands-off tour: a loop of slow shots, for a second monitor ---- */
+  let tour = null; const STOPS = [['wide'], ...['regime', ...DISTRICTS.map(d => d.id), 'research'].flatMap(id => [['out', id], ['in', id]])];
+  function caption() {
+    const [kind, id] = STOPS[tour.i]; if (kind === 'wide') { $('tourname').textContent = state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
+    const r = state.d[id], s = id === 'research' ? null : SIG[r ? r.sig : state.state]; $('tourname').textContent = NAMES[id] + (r ? ' ' + s.mark + ' ' + s.word : ''); $('tourname').className = s ? s.cls : 'info'; $('tourplace').textContent = theme === 'wizard' ? PLACES[id] : '';
+    $('tourtext').textContent = r ? r.value + '. ' + r.reason : id === 'regime' ? `${state.word}, score ${signed(state.score, 0)} from ${state.n} votes.` : scanned ? `${scanned.passed} of ${scanned.rules.length} rules pass.` : 'Waiting for prices.';
+  }
+  function shoot(step) {
+    tour.i = (tour.i + step + STOPS.length) % STOPS.length; tour.t = 0; tour.cut = false; const [kind, id] = STOPS[tour.i], cam = World.camera, wide = Math.max(1, 1.25 / Math.max(.5, cam.aspect));
+    if (room) { room = null; Office.leave(); World.paint(state); } tour.close = kind !== 'wide'; $('labels').classList.toggle('off', tour.close); caption(); tour.len = kind === 'wide' ? 16 : 10;
+    const eye = V(), aim = V(), ang = (p, r, a, y) => { const b = Math.atan2(p.z, p.x) + a; return eye.set(Math.cos(b) * r, y, Math.sin(b) * r); };
+    if (kind === 'wide') { const d = tour.lap++ % 2 ? -1 : 1; tour.move = u => { ang(V(0, 0, 1), 112 * wide, d * (u - .5) * 1.1, 46 * wide - u * 6); aim.set(0, 27, 0); }; }
+    else if (kind === 'out') { const b = World.buildings[id], far = id === 'regime' ? 68 : b.pos.length() + 27; tour.move = u => { ang(id === 'regime' ? V(.4, 0, 1) : b.pos, far * (id === 'regime' ? wide : 1) + 16 * (wide - 1) - u * 5, -.34 + u * .3, b.h * .72 + 9 + 7 * (wide - 1) - u * 2); aim.copy(b.pos).multiplyScalar(.93).setY(b.h * (id === 'regime' ? .62 : .56)); }; }
+    else { room = id; Office.draw(id, state, scanned); Office.enter(id, 0); if (World.buildings[id].beam) World.buildings[id].beam.visible = false; const p = cam.position.clone(), q = World.controls.target.clone(), side = V().crossVectors(q.clone().sub(p), V(0, 1, 0)).normalize(); tour.move = u => { eye.copy(p).addScaledVector(side, (u - .5) * 1.8).lerp(q, u * .1); aim.copy(q); }; }
+    tour.eye = eye; tour.aim = aim; drive(0); setTimeout(() => $('fade').classList.remove('on'), 60);
+  }
+  function drive(dt) { if (!tour) return; tour.t += dt; const u = REDUCED ? .5 : Math.min(1, tour.t / tour.len); tour.move(u); World.camera.position.copy(tour.eye); World.controls.target.copy(tour.aim); World.camera.lookAt(tour.aim); if (tour.t > tour.len - .6 && !tour.cut) { tour.cut = true; $('fade').classList.add('on'); } if (tour.t > tour.len) shoot(1); }
+  async function startTour() {
+    if (tour) return; shut(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); $('room').hidden = true; document.body.classList.remove('inroom'); document.body.classList.add('tour'); $('tour').hidden = false; labels.forEach(l => l.b.classList.remove('hot'));
+    tour = { i: 0, lap: 0 }; World.go(World.camera.position.clone(), World.controls.target.clone(), {}, 0); shoot(0); World.drive = drive; if (document.activeElement) document.activeElement.blur();
+    try { const w = await navigator.wakeLock.request('screen'); if (tour) tour.lock = w; else w.release(); } catch (e) { } // keeps the screen awake where the browser allows it
+  }
+  function stopTour() { if (!tour) return; if (tour.lock) tour.lock.release(); if (room) { room = null; Office.leave(); World.paint(state); } tour = null; World.drive = null; document.body.classList.remove('tour'); $('tour').hidden = true; $('fade').classList.remove('on'); $('labels').classList.remove('off'); World.home(1200); }
+  addEventListener('pointerdown', e => { if (tour) { e.preventDefault(); e.stopPropagation(); stopTour(); swallow = true; } }, true); let swallow = false;
+  addEventListener('click', e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true); addEventListener('keydown', e => { if (tour) { e.preventDefault(); e.stopPropagation(); stopTour(); } }, true);
+  $('starttour').onclick = startTour;
 
   /* ---- panels ---- */
   function chart(host, sets, fmt) {
@@ -93,9 +127,18 @@
     <div class="row"><button type="button" class="main" id="load">Load a CSV</button>${trades.from === 'sample' ? '' : '<button type="button" id="clear">Remove my trades</button>'}</div>${tradeError ? `<p class="down" role="alert">${esc(tradeError)}</p>` : ''}</div>`;
   const views = {
     themes: ['Themes', () => `<div class="themes" role="group" aria-label="Theme">${Object.entries(THEMES).map(([k, [a, b]]) => `<button type="button" data-theme-id="${k}" aria-pressed="${k === theme}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>
+      <h3>Picture</h3><p>${quality === 'auto' ? (World.light ? 'Automatic, now on light because this device was struggling.' : 'Automatic. It drops to light if the picture stutters.') : quality === 'high' ? 'Always full detail with glow.' : 'Lower resolution and no glow, for slower devices.'}</p>
+      <div class="row" role="group" aria-label="Picture">${[['auto', 'Automatic'], ['high', 'Full'], ['light', 'Light']].map(([k, n]) => `<button type="button" data-q="${k}" aria-pressed="${k === quality}">${n}</button>`).join('')}</div>
       <h3>Sky</h3><p>The weather follows the regime. Pick another to see how it looks. This changes the view only, never the votes.</p>
       <div class="row" role="group" aria-label="Sky">${SKIES.map(([k, n]) => `<button type="button" data-sky="${k}" aria-pressed="${k === sky}">${n}</button>`).join('')}</div>
       <p class="soft">${theme === 'wizard' ? 'Risk-on brings the northern lights, neutral brings snow, and risk-off wakes the dragon.' : 'Snow gets heavier as the market turns risk-off.'}</p>`],
+    sound: ['Sound', () => { const s = Sound.set; return `<div class="row"><button type="button" class="${s.on ? '' : 'main'}" id="sndon" aria-pressed="${s.on}">${s.on ? 'Turn sound off' : 'Turn sound on'}</button></div>
+      <label class="slide" for="sndvol">Volume <input id="sndvol" type="range" min="0" max="1" step="0.05" value="${s.vol}"></label>
+      <label class="check" for="sndmusic"><input id="sndmusic" type="checkbox" ${s.music ? 'checked' : ''}> Soft music notes</label>
+      <h3>Hear each one</h3><div class="row">${[['warn', 'Risk alert'], ['good', 'Good alert'], ['watch', 'Watch alert'], ['up', 'Vote up'], ['down', 'Vote down'], ['owl', 'Owl'], ['dragon', 'Dragon'], ['thunder', 'Thunder']].map(([k, n]) => `<button type="button" data-snd="${k}">${n}</button>`).join('')}</div>
+      <p class="soft">Alerts ring when a new banner appears, and votes chime when a district changes its mind. Votes use finished daily bars, so on live prices expect these about once a day, not all session.</p>`; }, b => {
+      $('sndon').onclick = () => { Sound.change('on', !Sound.set.on); show('sound'); $('sndon').focus(); }; $('sndvol').oninput = e => Sound.change('vol', +e.target.value); $('sndmusic').onchange = e => Sound.change('music', e.target.checked);
+      b.querySelectorAll('[data-snd]').forEach(x => x.onclick = () => { if (!Sound.set.on) { Sound.change('on', true); show('sound'); } setTimeout(() => Sound.play(x.dataset.snd), 80); }); }],
     backtests: ['Backtests', () => !scanned ? '<p>SPY history has not loaded yet, so there is nothing to test.</p>' : (() => {
       const s = scanned, r = s.rules[0];
       return `<p>${s.passed} of ${s.rules.length} rules made at least 1.2 times what they lost in both halves of the test${state.store.sample ? ', on sample prices' : ''}.</p>
@@ -122,6 +165,7 @@
       d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over'); d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); take(e.dataTransfer.files[0]); }; }
     const k = $('connect'); if (k) k.onclick = connect;
     const keep = (sel, f) => body.querySelectorAll(sel).forEach((b, i) => b.onclick = () => { f(b); show(panel); body.querySelectorAll(sel)[i].focus(); });
+    keep('[data-q]', b => { quality = b.dataset.q; try { localStorage.setItem('market-city-quality', quality); } catch (e) { } World.quality(quality); });
     keep('[data-theme-id]', b => { const was = theme; setTheme(b.dataset.themeId); if (!room && was !== theme) World.home(900); }); keep('[data-sky]', b => { sky = b.dataset.sky; World.weather(sky === 'auto' ? null : +sky); });
   }
   function shut() { panel = null; $('panel').hidden = true; document.querySelectorAll('[data-panel]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
@@ -160,7 +204,7 @@
     watch('VIX', 'get_index_quotes', { symbols: ['VIX'] }, d => { const q = (d.quotes || [])[0]; live.store.vix = q ? num(q.value) : null; }, 60000);
   }
 
-  setTheme(theme); refresh(sampleStore()); World.home(0);
+  World.quality(quality); setTheme(theme); refresh(sampleStore()); World.home(0);
   if (NAV.includes(location.hash.slice(1))) route(); else if (!REDUCED) { World.camera.position.set(70, 95, 190); World.home(2600); }
   World.start(); connect();
   if (document.fonts) Promise.all(['600 38px "Barlow Semi Condensed"', '400 38px "Quattrocento Sans"', '600 38px Cinzel'].map(f => document.fonts.load(f))).then(() => { measure(); World.setAlerts(state.alerts); if (room) Office.draw(room, state, scanned); }).catch(() => { });

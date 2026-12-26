@@ -89,3 +89,10 @@ svg text{font-size:14px;fill:var(--soft)}
 [data-world=wizard] #panel{background:#23142f}
 [data-world=wizard] .drop.over{background:#3d2452}
 #room #roomplace{display:block;line-height:1.3}#roomsig{white-space:nowrap}
+
+/* tour and sound */
+#fade{position:fixed;inset:0;background:#120d1c;opacity:0;pointer-events:none;transition:opacity .55s}#fade.on{opacity:1}
+#tour{position:fixed;left:20px;bottom:24px;max-width:min(560px,calc(100% - 40px));background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:16px 20px;pointer-events:none}
+#tour h2{font-size:28px;line-height:1.15}#tourplace{font-size:18px;color:var(--soft)}#tourplace:empty{display:none}#tourtext{font-size:19px;margin:4px 0 6px}
+.tour nav,.tour #source{display:none}.tour #city{cursor:none}.tour #labels button{pointer-events:none}
+.slide,.check{display:flex;align-items:center;gap:14px;min-height:44px}.slide input{flex:1;accent-color:var(--flat);height:44px}.check input{width:22px;height:22px;accent-color:var(--flat)}
