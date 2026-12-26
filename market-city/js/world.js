@@ -190,9 +190,9 @@ const World = (() => {
   function blocks(n, place, kind, tint) {
     const w = wall(kind, tint), g = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), m = new THREE.InstancedMesh(g, [w, w, roof, roof, w, w], n), o = new THREE.Object3D(); w.emissiveIntensity = .6;
     for (let i = 0; i < n; i++) { const [x, z, a, b, h] = place(i); o.position.set(x, 0, z); o.lookAt(0, 0, 0); o.scale.set(a, h, b); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color().setHSL(.6, .1, .55 + rnd() * .35)); }
-    m.castShadow = m.receiveShadow = true; m.frustumCulled = false; add(m, modern);
+    m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.fill = 1; add(m, modern);
     const top = new THREE.InstancedMesh(join([[bx(1, .5, .7).translate(0, .25, 0), '#7d879d'], [new THREE.CylinderGeometry(.18, .18, .5, 10).translate(.95, .25, .5), '#a9b3c6'], [bx(.4, .3, .4).translate(-.9, .15, .6), '#5b667f'], [bx(.05, 1.8, .05).translate(-.6, .9, -.7), '#5b667f']]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), n), q = new THREE.Vector3(), Q = new THREE.Quaternion(), s = new THREE.Vector3(), M = new THREE.Matrix4();
-    for (let i = 0; i < n; i++) { m.getMatrixAt(i, M); M.decompose(q, Q, s); q.y = s.y; s.setScalar(Math.min(s.x, s.z) * .28); top.setMatrixAt(i, M.compose(q, Q, s)); } top.frustumCulled = false; add(top, modern); return m;
+    for (let i = 0; i < n; i++) { m.getMatrixAt(i, M); M.decompose(q, Q, s); q.y = s.y; s.setScalar(Math.min(s.x, s.z) * .28); top.setMatrixAt(i, M.compose(q, Q, s)); } top.frustumCulled = false; top.userData.fill = 1; add(top, modern); return m;
   }
   const clear = (x, z) => Math.hypot(x - rs.pos.x, z - rs.pos.z) > 15;
   blocks(74, () => { let r, a, x, z; do { r = 69 + rnd() * 12; a = spot(r); [x, z] = polar(a, r); } while (!clear(x, z)); return [x, z, 5 + rnd() * 3, 5 + rnd() * 3, 3 + rnd() * 6]; }, 'grid', 0xc9c4c0);
@@ -201,7 +201,7 @@ const World = (() => {
 
   /* trees, lamps, cars */
   { const n = 230, m = new THREE.InstancedMesh(join([[0, 0, 0, 1.15, '#c3d0cc'], [.7, -.25, .3, .75, '#aebfba'], [-.65, -.1, -.35, .8, '#b7c7c2'], [.1, -.35, -.75, .7, '#a7b9b4'], [-.1, .5, .15, .85, '#f3f6ff'], [.55, .3, .2, .5, '#eef2fc']].map(([x, y, z, r, c]) => [new THREE.IcosahedronGeometry(r, 2).translate(x, y, z), c])), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), n), k = new THREE.InstancedMesh(new THREE.CylinderGeometry(.16, .2, 1.4, 5), dark, n), o = new THREE.Object3D();
-    for (let i = 0; i < n; i++) { const r = [22.8, 35.5, 57.5, 67][i % 4] + rnd() * 1.6, [x, z] = polar(spot(r), r), s = .7 + rnd() * .7; o.position.set(x, 1.9 * s, z); o.scale.set(s, s * 1.15, s); o.rotation.y = rnd() * 6; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color().setHSL(.42, .22, .3 + rnd() * .38)); o.position.y = .6 * s; o.updateMatrix(); k.setMatrixAt(i, o.matrix); }
+    for (let i = 0; i < n; i++) { const r = [22.8, 35.5, 57.5, 67][i % 4] + rnd() * 1.6, [x, z] = polar(spot(r), r), s = .7 + rnd() * .7; o.position.set(x, 1.9 * s, z); o.scale.set(s, s * 1.15, s); o.rotation.y = rnd() * 6; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color().setHSL(.42, .22, .3 + rnd() * .38)); o.position.y = .6 * s; o.updateMatrix(); k.setMatrixAt(i, o.matrix); } m.userData.fill = k.userData.fill = .75;
     m.castShadow = true; add(m, modern); add(k, modern); }
   const dot = canvasTex(64, 64, g => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, '#fff'); l.addColorStop(.3, 'rgba(255,255,255,.65)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); });
   { const p = []; for (const r of RINGS) for (let i = 0, n = r * 1.1 | 0; i < n; i++) { const [x, z] = polar(i / n * 6.283, r + (i % 2 ? 4 : -4)); p.push(x, 2.4, z); }
@@ -299,9 +299,9 @@ const World = (() => {
     if (REDUCED || !ms) return done(); fly = { a: camera.position.clone(), b: pos.clone(), c: controls.target.clone(), d: target.clone(), t: 0, ms: ms / 1000, done };
   }
   const HOME = { minDistance: 34, maxDistance: 260, maxPolarAngle: 1.45, autoRotate: !REDUCED };
-  const home = ms => { const k = Math.max(1, 1.02 / Math.max(.52, camera.aspect)); theme === 'wizard' ? go(V(20 * k, 43 * k, 110 * k), V(0, 29.5, 0), HOME, ms) : go(V(19 * k, 56 * k, 108 * k), V(0, 21, 0), HOME, ms); };
+  const home = ms => { const k = Math.max(1, 1.02 / Math.max(.52, camera.aspect)); theme === 'wizard' ? go(V(30 * k, 62 * k, 146 * k), V(0, 19, 12), HOME, ms) : go(V(28 * k, 74 * k, 144 * k), V(0, 9, 14), HOME, ms); };
   controls.addEventListener('start', () => controls.autoRotate = false);
-  function size() { const w = el.clientWidth, h = el.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); const k = Math.max(1, 1.02 / Math.max(.52, camera.aspect)); scene.fog.near = 100 * k; scene.fog.far = 300 * k; }
+  function size() { const w = el.clientWidth, h = el.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); const k = Math.max(1, 1.02 / Math.max(.52, camera.aspect)); scene.fog.near = 140 * k; scene.fog.far = 345 * k; }
 
   /* soft glow: copy the finished frame, keep its lit windows and spells, blur, add back */
   let light = false, mode = 'auto', slow = 0, count = 0;
@@ -345,5 +345,6 @@ const World = (() => {
     if (mode === 'auto' && !light && raw < 3) { count += raw; if (raw > 1 / 28) slow += raw; if (count > 5) { if (slow > count * .6) { light = true; size(); on.quality(); } count = slow = 0; } } // steady stutter: switch to the light picture
   }
   new ResizeObserver(() => { size(); on.resize(); }).observe(el); size();
-  return { drive: null, inside: false, quality, get light() { return light; }, lamps, setTheme, weather, get theme() { return theme; }, hooks, storm: false, add, polar, spot, clear, SP, RINGS, R, dot, glow, picks, ticks, tiers, ORDER, TOP, scene, camera, controls, buildings, on, paint, setAlerts, go, home, start: loop, el };
+  const recast = () => { renderer.shadowMap.autoUpdate = true; shadow = 0; };
+  return { wall, roof, boxGeo, cylGeo, frame, recast, drive: null, inside: false, quality, get light() { return light; }, lamps, setTheme, weather, get theme() { return theme; }, hooks, storm: false, add, polar, spot, clear, SP, RINGS, R, dot, glow, picks, ticks, tiers, ORDER, TOP, scene, camera, controls, buildings, on, paint, setAlerts, go, home, start: loop, el };
 })();

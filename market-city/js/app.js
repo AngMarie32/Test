@@ -1,7 +1,7 @@
 /* Labels, navigation, panels, live data. */
 {
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const usd = n => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) < 1000 ? 2 : 0 });
+  const usd = n => { const a = Math.abs(n), d = a < 1000 && Math.round(a * 100) % 100 ? 2 : 0; return (n < 0 ? '−$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   const pct = (n, d = 1) => signed(n * 100, d) + '%', pfs = n => n >= 99 ? '∞' : n.toFixed(2);
   const NAV = ['regime', ...DISTRICTS.map(d => d.id), 'research'], NAMES = { regime: 'Regime', research: 'Research' };
   DISTRICTS.forEach(d => NAMES[d.id] = d.name);
@@ -15,12 +15,13 @@
     b.querySelector('span').textContent = NAMES[id]; b.onclick = () => open(id); $('labels').append(b);
     const k = World.buildings[id]; return { id, b, v: V(k.pos.x, k.tops.modern, k.pos.z), w: 0, h: 0 };
   });
-  const measure = () => labels.forEach(l => { l.w = l.b.offsetWidth; l.h = l.b.offsetHeight; });
+  const extra = [], App = window.App = { extra, after: {} }; // houses and the hall add their own labels here
+  const measure = () => [...labels, ...extra].forEach(l => { l.w = l.b.offsetWidth; l.h = l.b.offsetHeight; });
   const p = V();
   function place() {
     const W = innerWidth, H = innerHeight, done = [], head = document.querySelector('header').getBoundingClientRect();
-    labels.forEach(l => { p.copy(l.v).project(World.camera); l.z = p.z; l.x = (p.x + 1) / 2 * W - l.w / 2; l.y = (1 - p.y) / 2 * H - l.h; l.off = p.z > 1 || l.x + l.w < 0 || l.x > W; });
-    for (const l of [...labels].sort((a, b) => a.z - b.z)) { // nearest first; others step up out of the way
+    const all = [...labels, ...extra], close = World.controls.target.length() > 30; all.forEach(l => { p.copy(l.v).project(World.camera); l.z = p.z; l.x = (p.x + 1) / 2 * W - l.w / 2; l.y = (1 - p.y) / 2 * H - l.h; l.off = p.z > 1 || l.x + l.w < 0 || l.x > W || !l.b.classList.contains('hot') && (close ? !extra.includes(l) || l.v.distanceTo(World.camera.position) > 48 : l.near && l.v.distanceTo(World.camera.position) > l.near); });
+    for (const l of all.sort((a, b) => a.z - b.z)) { // nearest first; others step up out of the way
       l.b.style.visibility = l.off ? 'hidden' : ''; if (l.off) continue;
       l.x = Math.max(6, Math.min(W - l.w - 6, l.x)); if (l.x < head.right && l.y < head.bottom + 6) l.y = head.bottom + 6;
       for (let n = 0; n < 12; n++) { const o = done.find(d => l.x < d.x + d.w + 4 && d.x < l.x + l.w + 4 && l.y < d.y + d.h + 4 && d.y < l.y + l.h + 4); if (!o) break; l.y = o.y - l.h - 5; }
@@ -30,8 +31,8 @@
   }
   World.on.frame = t => { if (!room && !(tour && tour.close)) place(); Office.tick(t); };
   World.on.weather = (t, s) => Sound.scene(t, s); World.on.thunder = () => Sound.play('thunder'); World.on.dragon = n => Sound.play(n); World.on.quality = () => { if (panel === 'themes') show('themes'); };
-  World.on.pick = id => { if (!room) open(id); };
-  World.on.hover = id => { labels.forEach(l => l.b.classList.toggle('hot', !room && l.id === id)); World.el.style.cursor = !room && id ? 'pointer' : ''; };
+  World.on.pick = id => { if (room) return; if (id === 'hall' || id.startsWith('s:')) App.after.visit(id); else open(id); };
+  World.on.hover = id => { [...labels, ...extra].forEach(l => l.b.classList.toggle('hot', !room && l.id === id)); World.el.style.cursor = !room && id ? 'pointer' : ''; };
   World.on.resize = () => { measure(); if (tour) return shoot(0); if (room) Office.enter(room, 0); };
 
   /* ---- state to screen ---- */
@@ -51,7 +52,7 @@
     measure();
     $('verdict').textContent = state.state == null ? 'Waiting for market data.' : `${state.word}. ${state.up} supportive, ${state.flat} neutral, ${state.down} risk.`;
     $('source').textContent = store.sample ? 'Sample data' : 'Live · Robinhood'; $('source').classList.toggle('live', !store.sample);
-    if (room) { Office.draw(room, state, scanned); card(); if (World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel && panel !== 'sound' && panel !== 'themes') show(panel); if (tour) caption();
+    if (room) { Office.draw(room, state, scanned); card(); if (World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel && !['sound', 'themes', 'strategies'].includes(panel)) show(panel); if (App.after.paint) App.after.paint(); if (tour) caption();
   }
 
   /* ---- themes: to add one, give World and Office a skin with the same name ---- */
@@ -62,7 +63,7 @@
   try { const t = localStorage.getItem('market-city-theme'); if (THEMES[t]) theme = t; } catch (e) { }
   function setTheme(name) {
     theme = name; document.body.dataset.world = name; try { localStorage.setItem('market-city-theme', name); } catch (e) { }
-    World.setTheme(name); Office.setTheme(name); labels.forEach(l => l.v.y = World.buildings[l.id].tops[name]); measure();
+    World.setTheme(name); if (App.after.theme) App.after.theme(); Office.setTheme(name); labels.forEach(l => l.v.y = World.buildings[l.id].tops[name]); measure();
     if (room) { Office.draw(room, state, scanned); Office.enter(room, 0); card(); }
   }
 
@@ -76,35 +77,37 @@
   function open(id) { if (location.hash !== '#' + id) location.hash = id; else route(); }
   function route() {
     const id = location.hash.slice(1); if (NAV.includes(id)) {
-      if (room === id) return; Sound.play('door'); if (room) { Office.leave(); World.paint(state); }
+      if (room === id) return; if (App.after.leave) App.after.leave(); Sound.play('door'); if (room) { Office.leave(); World.paint(state); }
       room = id; document.body.classList.add('inroom'); $('labels').classList.add('off'); $('room').hidden = false; shut(); Office.draw(id, state, scanned); Office.enter(id, 1600); card();
     } else if (room) { room = null; Office.leave(); World.paint(state); $('room').hidden = true; document.body.classList.remove('inroom'); $('labels').classList.remove('off'); World.home(1500); }
   }
   const step = n => open(NAV[(NAV.indexOf(room) + n + NAV.length) % NAV.length]), city = () => { location.hash = ''; };
   $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('back').onclick = city;
-  $('reset').onclick = () => { shut(); if (room) city(); else World.home(1200); };
+  $('reset').onclick = () => { shut(); if (App.after.leave) App.after.leave(); if (room) city(); else World.home(1200); };
   addEventListener('hashchange', route);
   addEventListener('keydown', e => { if (e.key === 'Escape') panel ? shut() : room && city(); else if (room && !panel && e.key === 'ArrowRight') step(1); else if (room && !panel && e.key === 'ArrowLeft') step(-1); });
 
   /* ---- hands-off tour: a loop of slow shots, for a second monitor ---- */
-  let tour = null; const STOPS = [['wide'], ...['regime', ...DISTRICTS.map(d => d.id), 'research'].flatMap(id => [['out', id], ['in', id]])];
+  let tour = null, STOPS; const stops = () => [['wide'], ...(App.after.stops ? App.after.stops() : []), ...['regime', ...DISTRICTS.map(d => d.id), 'research'].flatMap(id => [['out', id], ['in', id]])];
   function caption() {
-    const [kind, id] = STOPS[tour.i]; if (kind === 'wide') { $('tourname').textContent = state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
+    const [kind, id] = STOPS[tour.i]; if (kind === 'visit') { const c = App.after.caption(id); $('tourname').textContent = c[0]; $('tourname').className = c[1]; $('tourplace').textContent = c[2]; $('tourtext').textContent = c[3]; return; }
+    if (kind === 'wide') { $('tourname').textContent = state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
     const r = state.d[id], s = id === 'research' ? null : SIG[r ? r.sig : state.state]; $('tourname').textContent = NAMES[id] + (r ? ' ' + s.mark + ' ' + s.word : ''); $('tourname').className = s ? s.cls : 'info'; $('tourplace').textContent = theme === 'wizard' ? PLACES[id] : '';
     $('tourtext').textContent = r ? r.value + '. ' + r.reason : id === 'regime' ? `${state.word}, score ${signed(state.score, 0)} from ${state.n} votes.` : scanned ? `${scanned.passed} of ${scanned.rules.length} rules pass.` : 'Waiting for prices.';
   }
   function shoot(step) {
-    tour.i = (tour.i + step + STOPS.length) % STOPS.length; tour.t = 0; tour.cut = false; const [kind, id] = STOPS[tour.i], cam = World.camera, wide = Math.max(1, 1.25 / Math.max(.5, cam.aspect));
+    if (step || !STOPS) { const at = STOPS && STOPS[tour.i].join(); STOPS = stops(); if (at) { const i = STOPS.findIndex(s => s.join() === at); if (i >= 0) tour.i = i; } } tour.i = (tour.i + step + STOPS.length) % STOPS.length; tour.t = 0; tour.cut = false; const [kind, id] = STOPS[tour.i], cam = World.camera, wide = Math.max(1, 1.25 / Math.max(.5, cam.aspect));
     if (room) { room = null; Office.leave(); World.paint(state); } tour.close = kind !== 'wide'; $('labels').classList.toggle('off', tour.close); caption(); tour.len = kind === 'wide' ? 16 : 10;
     const eye = V(), aim = V(), ang = (p, r, a, y) => { const b = Math.atan2(p.z, p.x) + a; return eye.set(Math.cos(b) * r, y, Math.sin(b) * r); };
-    if (kind === 'wide') { const d = tour.lap++ % 2 ? -1 : 1; tour.move = u => { ang(V(0, 0, 1), 112 * wide, d * (u - .5) * 1.1, 46 * wide - u * 6); aim.set(0, 27, 0); }; }
+    if (kind === 'wide') { const d = tour.lap++ % 2 ? -1 : 1; tour.move = u => { ang(V(0, 0, 1), 134 * wide, d * (u - .5) * 1.1, 52 * wide - u * 6); aim.set(0, 24, 0); }; }
+    else if (kind === 'visit') { const v = Village.view(id === 'hall' ? id : id.slice(2)); tour.move = u => { eye.copy(v.eye).multiplyScalar(1 + .12 * (wide - 1) - u * .04).setY(v.eye.y + 3 - u * 3).applyAxisAngle(V(0, 1, 0), .1 - u * .16); aim.copy(v.aim); }; }
     else if (kind === 'out') { const b = World.buildings[id], far = id === 'regime' ? 68 : b.pos.length() + 27; tour.move = u => { ang(id === 'regime' ? V(.4, 0, 1) : b.pos, far * (id === 'regime' ? wide : 1) + 16 * (wide - 1) - u * 5, -.34 + u * .3, b.h * .72 + 9 + 7 * (wide - 1) - u * 2); aim.copy(b.pos).multiplyScalar(.93).setY(b.h * (id === 'regime' ? .62 : .56)); }; }
     else { room = id; Office.draw(id, state, scanned); Office.enter(id, 0); if (World.buildings[id].beam) World.buildings[id].beam.visible = false; const p = cam.position.clone(), q = World.controls.target.clone(), side = V().crossVectors(q.clone().sub(p), V(0, 1, 0)).normalize(); tour.move = u => { eye.copy(p).addScaledVector(side, (u - .5) * 1.8).lerp(q, u * .1); aim.copy(q); }; }
     tour.eye = eye; tour.aim = aim; drive(0); setTimeout(() => $('fade').classList.remove('on'), 60);
   }
   function drive(dt) { if (!tour) return; tour.t += dt; const u = REDUCED ? .5 : Math.min(1, tour.t / tour.len); tour.move(u); World.camera.position.copy(tour.eye); World.controls.target.copy(tour.aim); World.camera.lookAt(tour.aim); if (tour.t > tour.len - .6 && !tour.cut) { tour.cut = true; $('fade').classList.add('on'); } if (tour.t > tour.len) shoot(1); }
   async function startTour() {
-    if (tour) return; shut(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); $('room').hidden = true; document.body.classList.remove('inroom'); document.body.classList.add('tour'); $('tour').hidden = false; labels.forEach(l => l.b.classList.remove('hot'));
+    if (tour) return; STOPS = null; if (App.after.leave) App.after.leave(); shut(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); $('room').hidden = true; document.body.classList.remove('inroom'); document.body.classList.add('tour'); $('tour').hidden = false; labels.forEach(l => l.b.classList.remove('hot'));
     tour = { i: 0, lap: 0 }; World.go(World.camera.position.clone(), World.controls.target.clone(), {}, 0); shoot(0); World.drive = drive; if (document.activeElement) document.activeElement.blur();
     try { const w = await navigator.wakeLock.request('screen'); if (tour) tour.lock = w; else w.release(); } catch (e) { } // keeps the screen awake where the browser allows it
   }
@@ -114,8 +117,8 @@
   $('starttour').onclick = startTour;
 
   /* ---- panels ---- */
-  function chart(host, sets, fmt) {
-    const svg = host.querySelector('svg'); if (!svg) return; const w = svg.clientWidth, h = 210, all = sets.flatMap(s => s.v), lo = Math.min(...all), hi = Math.max(...all);
+  function chart(host, sets, fmt, svg = host.querySelector('svg')) {
+    if (!svg) return; const w = svg.clientWidth, h = 210, all = sets.flatMap(s => s.v), lo = Math.min(...all), hi = Math.max(...all);
     const X = (i, n) => 4 + i / Math.max(1, n - 1) * (w - 78), Y = v => 190 - (v - lo) / (hi - lo || 1) * 170;
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`); let last = -99;
     const ends = sets.map(s => ({ s, y: Y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y); ends.forEach(e => { e.y = Math.max(e.y, last + 17); last = e.y; });
@@ -125,7 +128,7 @@
   const importer = () => `<div class="drop" id="drop"><p>${trades.from === 'sample' ? 'These are sample trades. Load your own to replace them.' : `${trades.list.length} trades loaded from ${esc(trades.from)}.`}</p>
     <p class="soft">NinjaTrader 8: right-click the Trades grid in Trade Performance, then export to CSV. TradingView: export the List of trades from the Strategy Tester. The file stays in this browser.</p>
     <div class="row"><button type="button" class="main" id="load">Load a CSV</button>${trades.from === 'sample' ? '' : '<button type="button" id="clear">Remove my trades</button>'}</div>${tradeError ? `<p class="down" role="alert">${esc(tradeError)}</p>` : ''}</div>`;
-  const views = {
+  const views = App.views = {
     themes: ['Themes', () => `<div class="themes" role="group" aria-label="Theme">${Object.entries(THEMES).map(([k, [a, b]]) => `<button type="button" data-theme-id="${k}" aria-pressed="${k === theme}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>
       <h3>Picture</h3><p>${quality === 'auto' ? (World.light ? 'Automatic, now on light because this device was struggling.' : 'Automatic. It drops to light if the picture stutters.') : quality === 'high' ? 'Always full detail with glow.' : 'Lower resolution and no glow, for slower devices.'}</p>
       <div class="row" role="group" aria-label="Picture">${[['auto', 'Automatic'], ['high', 'Full'], ['light', 'Light']].map(([k, n]) => `<button type="button" data-q="${k}" aria-pressed="${k === quality}">${n}</button>`).join('')}</div>
@@ -204,6 +207,7 @@
     watch('VIX', 'get_index_quotes', { symbols: ['VIX'] }, d => { const q = (d.quotes || [])[0]; live.store.vix = q ? num(q.value) : null; }, 60000);
   }
 
+  Object.defineProperties(App, Object.getOwnPropertyDescriptors({ $, esc, usd, pfs, chart, stats, show, shut, open, city, measure, NAMES, get state() { return state; }, get room() { return room; }, get panel() { return panel; }, get theme() { return theme; }, get touring() { return !!tour; } }));
   World.quality(quality); setTheme(theme); refresh(sampleStore()); World.home(0);
   if (NAV.includes(location.hash.slice(1))) route(); else if (!REDUCED) { World.camera.position.set(70, 95, 190); World.home(2600); }
   World.start(); connect();

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "installCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/hook/:token", "destination": "/api/hook?token=:token" },
+    { "source": "/mcp/:key", "destination": "/api/mcp?key=:key" }
+  ],
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }, { "key": "X-Robots-Tag", "value": "noindex" }] }]
+}

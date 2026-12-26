@@ -18,7 +18,37 @@ Open `index.html` in a browser to run it on sample prices. No build step.
 | `js/office.js` | Office and what each monitor shows |
 | `js/sound.js` | Every sound, made in code, and the background wind and music |
 | `js/app.js` | Labels, panels, camera tour, when sounds play, live price connection |
+| `js/sources.js` | Where strategies and alerts come from, and the requests to paste into Lovable |
+| `js/strategies.js` | Dollars per point, position and profit maths, the sample village |
+| `js/village.js` | Strategy houses, their growth, the Great Hall building |
+| `js/hall.js` | Great Hall dashboard, Strategies panel, reading the sources |
+| `js/ninja.js` | NinjaTrader add-on for the optional inbox |
+| `api/`, `server/` | The optional inbox: receives webhooks directly |
 
 Live prices work only on the published claude.ai page, through the viewer's own Robinhood
 connector, using three read-only tools: `get_equity_historicals`, `get_equity_quotes` and
 `get_index_quotes`.
+
+## Strategies and alerts
+
+Every strategy is a house. It grows at 10 and 50 closed trades, and its colour shows its position.
+The Great Hall shows all of them on one page. Until a source is connected, the houses are samples.
+
+On the published page, strategies and alerts arrive through claude.ai custom connectors, named exactly:
+
+| Connector | Gives | Needs |
+| --- | --- | --- |
+| Trade Pulse | Strategies and confirmed fills | A read-only `read_city` tool on the site's MCP server |
+| Free Agent Trader | Published alerts | An MCP server with the same tool |
+| Market City | Strategies sent straight to the inbox | The inbox below |
+
+The Strategies panel holds the full request to paste into each Lovable project.
+The page only reads from the first two. It never places orders.
+
+## Optional inbox
+
+For strategies that do not go through Trade Pulse. Deploy this folder to Vercel with an Upstash Redis
+database connected, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Open the site at once and press
+"Make this my inbox": the first visitor becomes the owner. Save the city key it shows. If it is lost,
+delete the `key` entry in the Redis database and claim the inbox again. The strategies stay.
+Never commit the key, webhook links or tokens.

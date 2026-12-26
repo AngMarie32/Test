@@ -1,0 +1,65 @@
+/* Where strategies and alerts come from. Every source answers the same read-only request, read_city,
+   so another site can join by offering that one tool and being listed here and in the page's declaration. */
+const SOURCES = [
+  { id: 'tp', server: 'Trade Pulse', gives: 'Your NinjaTrader and TradingView strategies', address: 'https://freeagenttradertradepulse.lovable.app/mcp' },
+  { id: 'fa', server: 'Free Agent Trader', gives: 'The alerts you publish', address: 'https://freeagenttrader.com/mcp' },
+  { id: 'in', server: 'Market City', gives: 'Extra webhooks you add here', inbox: true }
+];
+const word = (v, n = 80) => v == null ? '' : String(v).slice(0, n), figure = v => { if (v == null || v === '') return undefined; const n = Number(v); return Number.isFinite(n) ? n : undefined; };
+/* trust nothing about a reply's shape: keep known fields only, as plain text and finite numbers */
+function readSource(src, d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.strategies) && !Array.isArray(d.events) && !Array.isArray(d.alerts)) throw new Error('sent a reply this page cannot read.');
+  const own = id => src.id + '.' + word(id, 90), list = x => Array.isArray(x) ? x : [];
+  return {
+    strategies: list(d.strategies).filter(s => s && s.id != null).map((s, i) => ({ id: own(s.id), raw: word(s.id, 90), src: src.id, name: word(s.name, 60) || 'Unnamed strategy', platform: word(s.platform, 30), market: word(s.market, 40), account: word(s.account, 30), pv: figure(s.pv) > 0 ? figure(s.pv) : null, at: figure(s.at) || i, token: src.inbox && s.token ? word(s.token) : '' })),
+    events: list(d.events).filter(e => Array.isArray(e) && /^\d{12,14}-/.test(e[0]) && e[1] && typeof e[1] === 'object').map(([id, e]) => {
+      const o = { s: own(e.s) }; if (e.a === 'b' || e.a === 's') { o.a = e.a; o.q = figure(e.q) > 0 ? figure(e.q) : 1; } for (const k of ['p', 'm', 'v', 'c', 'n']) { const x = figure(e[k]); if (x !== undefined) o[k] = x; }
+      for (const k of ['k', 'f', 'x', 'w']) if (e[k]) o[k] = word(e[k], 200); if (e.t) o.t = 1; return [word(id, 120), o]; }),
+    alerts: Array.isArray(d.alerts) ? d.alerts.filter(a => a && a.id != null && figure(a.at)).slice(0, 100).map(a => ({ id: own(a.id), at: figure(a.at), symbol: word(a.symbol, 20), side: a.side === 'sell' ? 'sell' : 'buy', entry: figure(a.entry), stop: figure(a.stop), target: figure(a.target), status: ['waiting', 'active', 'closed'].includes(a.status) ? a.status : 'closed', result: ['win', 'loss', 'expired'].includes(a.result) ? a.result : '', note: word(a.note, 240) })) : null,
+    more: d.more === true, origin: /^https:\/\/[\w.:-]+$/.test(d.origin || '') ? d.origin : ''
+  };
+}
+
+/* what to paste into each Lovable project so it can answer read_city */
+const RULES = `Rules for this tool:
+- Read-only. It must never place, approve, change or cancel an order, and must never write to the database.
+- Require the same OAuth sign-in as an MCP connector normally does, and return only rows the signed-in owner is allowed to see. Return an error if nobody is signed in.
+- Never return passwords, API keys, webhook secrets, broker credentials, email addresses or full account numbers.
+- Return one text content block holding a single JSON object. Numbers must be numbers, not strings. Leave out a field you do not have. Do not invent values.`;
+const LOVABLE = {
+  tp: `Add one read-only tool named read_city to this app's existing MCP server at /mcp. Do not change any other tool, webhook, order route or risk rule. My Market City dashboard will call it about every 20 seconds, so keep it fast and use an index on the time column.
+
+Input: { "since": string (optional) }. It is the id of the last event the dashboard already has.
+
+Output:
+{
+  "strategies": [{ "id": "stable strategy id", "name": "ORB", "platform": "NinjaTrader" or "TradingView", "market": "MNQ", "account": "Paper" or "Live", "pv": 2, "at": 1767000000000 }],
+  "events": [["1767000000000-<fill id>", { "s": "strategy id", "a": "b" or "s", "q": 1, "p": 21000.25, "m": 1, "c": 1.04, "k": "MNQ", "f": "5", "x": "<fill id>" }]],
+  "more": false
+}
+
+strategies: every strategy I own, including ones that have not traded. pv is dollars per point for one contract or share. If one strategy trades several markets, or trades both paper and live, return one entry for each combination with its own id.
+events: one entry per confirmed fill, both entries and exits, oldest first. Do not include signals that were rejected, ignored, pending or never filled. a is b for a buy and s for a sell. q is the filled size. p is the average fill price. m is the strategy's position after the fill, positive for long, negative for short, 0 for flat. c is the commission for that fill in dollars. x is the unique fill id.
+The event id is the time the row was saved, in epoch milliseconds, then a dash, then the fill id. Sort by that same time and id. Return only events after "since", at most 1000, and set "more" to true when others remain. Without "since", start from my oldest fill.
+
+${RULES}
+
+When it is done, show me the output for my account with the values shortened, and list any field you could not fill.`,
+  fa: `Add an MCP server to this app at /mcp with OAuth sign-in, so I can add it as a custom connector in Claude. Give it exactly one tool, named read_city. It must be read-only and must work only for accounts with the admin role.
+
+Input: { "since": string (optional) }. Ignore it.
+
+Output:
+{
+  "strategies": [],
+  "events": [],
+  "alerts": [{ "id": "row id", "at": 1767000000000, "symbol": "NQ", "side": "buy" or "sell", "entry": 28275, "stop": 28225, "target": 28400, "status": "waiting" or "active" or "closed", "result": "win" or "loss" or "expired", "note": "short thesis or trigger" }]
+}
+
+Take alerts from the trade_signals table only: the newest 50 by created_at. at is created_at in epoch milliseconds. side is direction, entry is entry_price, stop is stop_loss, target is take_profit. status is "closed" when is_active is false, "active" when triggered_at is set, and otherwise "waiting". Leave out result while an alert is open. note is trigger_condition if present, otherwise thesis, cut to 200 characters.
+This tool must not read any other table. In particular it must never read or return learner, profile, junior, parental consent or purchase data.
+
+${RULES}
+
+When it is done, tell me the connector address and show me one example alert.`
+};
