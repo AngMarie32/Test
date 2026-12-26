@@ -15,6 +15,9 @@
     b.querySelector('span').textContent = NAMES[id]; b.onclick = () => open(id); $('labels').append(b);
     const k = World.buildings[id]; return { id, b, v: V(k.pos.x, k.tops.modern, k.pos.z), w: 0, h: 0 };
   });
+  /* rooms that belong to another building, such as the alert rooms, draw and place themselves */
+  const own = id => !!(App.rooms && App.rooms.has(id)), waiting = () => live.status === 'asking';
+  const paintRoom = () => own(room) ? App.rooms.draw(room) : Office.draw(room, waiting() ? null : state, scanned), enterRoom = (id, ms) => own(id) ? App.rooms.enter(id, ms) : Office.enter(id, ms);
   const extra = [], App = window.App = { extra, after: {} }; // houses and the hall add their own labels here
   const measure = () => [...labels, ...extra].forEach(l => { l.w = l.b.offsetWidth; l.h = l.b.offsetHeight; });
   const p = V();
@@ -31,9 +34,9 @@
   }
   World.on.frame = t => { if (!room && !(tour && tour.close)) place(); Office.tick(t); };
   World.on.weather = (t, s) => Sound.scene(t, s); World.on.thunder = () => Sound.play('thunder'); World.on.dragon = n => Sound.play(n); World.on.quality = () => { if (panel === 'themes') show('themes'); };
-  World.on.pick = id => { if (room) return; if (id === 'hall' || id.startsWith('s:')) App.after.visit(id); else open(id); };
-  World.on.hover = id => { [...labels, ...extra].forEach(l => l.b.classList.toggle('hot', !room && l.id === id)); World.el.style.cursor = !room && id ? 'pointer' : ''; };
-  World.on.resize = () => { measure(); if (tour) return shoot(0); if (room) Office.enter(room, 0); };
+  World.on.pick = id => { const scr = id.startsWith('screen:'); if (room || scr) { if (scr && own(room) && !tour) App.rooms.screen(+id.slice(7)); return; } if (id === 'hall' || id.startsWith('s:')) App.after.visit(id); else open(id); };
+  World.on.hover = id => { [...labels, ...extra].forEach(l => l.b.classList.toggle('hot', !room && l.id === id)); World.el.style.cursor = (room ? own(room) && id && App.rooms.links(id) : id) ? 'pointer' : ''; };
+  World.on.resize = () => { measure(); if (tour) return shoot(0); if (room) enterRoom(room, 0); };
 
   /* ---- state to screen ---- */
   function ring(old, now) { // sounds for real changes only, not for switching from sample to live
@@ -52,23 +55,30 @@
     measure();
     $('verdict').textContent = state.state == null ? 'Waiting for market data.' : `${state.word}. ${state.up} supportive, ${state.flat} neutral, ${state.down} risk.`;
     $('source').textContent = store.sample ? 'Sample data' : 'Live · Robinhood'; $('source').classList.toggle('live', !store.sample);
-    if (room) { Office.draw(room, state, scanned); card(); if (World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel && !['sound', 'themes', 'strategies'].includes(panel)) show(panel); if (App.after.paint) App.after.paint(); if (tour) caption();
+    if (room) { paintRoom(); card(); if (!own(room) && World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel && !['sound', 'themes', 'strategies'].includes(panel)) show(panel); if (App.after.paint) App.after.paint(); if (tour) caption();
   }
 
   /* ---- themes: to add one, give World and Office a skin with the same name ---- */
   const THEMES = { wizard: ['Wizard world', 'A castle, owl post, broom riders and a sleeping dragon'], spy: ['Spy headquarters', 'Free Agent Trader colours, with a radar tower, drones and black cars'], modern: ['Modern city', 'Glass towers, traffic and paper darts'] };
-  const PLACES = { wizard: { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', research: 'The Library' }, spy: { regime: 'Headquarters', equities: 'The Field Office', fixed: 'The Vault', macro: 'The Satellite Station', currencies: 'The Casino', energy: 'The Reactor', global: 'The Airfield', spreads: 'The Embassy', options: 'The Gadget Lab', research: 'The Listening Post' } }, placeName = id => (PLACES[theme] || {})[id] || '';
+  const PLACES = { wizard: { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', research: 'The Library', alerts: 'The Owlery' }, spy: { regime: 'Headquarters', equities: 'The Field Office', fixed: 'The Vault', macro: 'The Satellite Station', currencies: 'The Casino', energy: 'The Reactor', global: 'The Airfield', spreads: 'The Embassy', options: 'The Gadget Lab', research: 'The Listening Post', alerts: 'The Wire Room' } }, placeName = id => (PLACES[theme] || {})[id] || '';
   const SKIES = [['auto', 'Follow the market'], ['1', 'Risk-on'], ['0', 'Neutral'], ['-1', 'Risk-off']]; let sky = 'auto', theme = 'wizard', quality = 'auto';
   try { const q = localStorage.getItem('market-city-quality'); if (['auto', 'high', 'light'].includes(q)) quality = q; } catch (e) { }
   try { const t = localStorage.getItem('market-city-theme'); if (THEMES[t]) theme = t; } catch (e) { }
   function setTheme(name) {
     theme = name; document.body.dataset.world = name; try { localStorage.setItem('market-city-theme', name); } catch (e) { }
     World.setTheme(name); if (App.after.theme) App.after.theme(); Office.setTheme(name); labels.forEach(l => l.v.y = World.buildings[l.id].tops[name]); measure();
-    if (room) { Office.draw(room, state, scanned); Office.enter(room, 0); card(); }
+    if (room) { paintRoom(); enterRoom(room, 0); card(); }
   }
 
   /* ---- offices ---- */
+  function freshness() { // how live the prices in this room are
+    const l = $('roomlive'), b = $('roomconnect'), d = DISTRICTS.find(x => x.id === room), t = live.store ? Math.max(0, ...(d ? d.syms : ['SPY']).map(s => (live.store.quotes[s] || {}).t || 0)) : 0, on = !state.store.sample, old = t && Date.now() - t > 12e5;
+    l.className = on ? old ? 'soft' : 'up' : waiting() ? 'soft' : 'flat'; b.hidden = on || waiting() || live.status === 'idle'; b.textContent = live.status === 'none' ? 'How to go live' : 'Connect live prices';
+    l.textContent = on ? !t ? 'Live from Robinhood' : `${old ? 'Market closed. Last price' : 'Live from Robinhood, last price'} ${new Date(t).toLocaleString([], old ? { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` : waiting() ? 'Loading live prices. Allow Robinhood if Claude asks.' : 'Sample prices, not live.';
+  }
   function card() {
+    if (own(room)) return App.rooms.card(); freshness();
+    if (waiting()) { $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = $('roomval').textContent = $('roomrule').textContent = ''; return; }
     const r = state.d[room], s = room === 'research' ? null : SIG[r ? r.sig : state.state];
     $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = s ? (room === 'regime' ? 'Score ' + signed(state.score, 0) : s.mark + ' ' + s.word) : scanned ? scanned.passed + ' pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
     $('roomval').textContent = r ? r.value : room === 'regime' ? state.word : scanned ? 'Top rule: ' + scanned.rules[0].name : 'Waiting for prices';
@@ -76,13 +86,14 @@
   }
   function open(id) { if (location.hash !== '#' + id) location.hash = id; else route(); }
   function route() {
-    const id = location.hash.slice(1); if (NAV.includes(id)) {
-      if (room === id) return; if (App.after.leave) App.after.leave(); Sound.play('door'); if (room) { Office.leave(); World.paint(state); }
-      room = id; document.body.classList.add('inroom'); $('labels').classList.add('off'); $('room').hidden = false; shut(); Office.draw(id, state, scanned); Office.enter(id, 1600); card();
-    } else if (room) { room = null; Office.leave(); World.paint(state); $('room').hidden = true; document.body.classList.remove('inroom'); $('labels').classList.remove('off'); World.home(1500); }
+    const id = location.hash.slice(1); if (NAV.includes(id) || own(id)) {
+      if (room === id || tour) return; if (room && own(room) && own(id)) { room = id; Sound.play('door'); shut(); return App.rooms.turn(id); } if (App.after.leave) App.after.leave(); Sound.play('door'); leaveRoom();
+      room = id; document.body.classList.add('inroom'); $('labels').classList.add('off'); $('room').hidden = own(id); shut(); if (!own(id)) follow(id); paintRoom(); enterRoom(id, 1600); card();
+    } else if (room && !tour) { leaveRoom(); room = null; $('room').hidden = true; document.body.classList.remove('inroom'); $('labels').classList.remove('off'); World.home(1500); }
   }
-  const step = n => open(NAV[(NAV.indexOf(room) + n + NAV.length) % NAV.length]), city = () => { location.hash = ''; };
-  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('back').onclick = city;
+  const leaveRoom = () => { if (!room) return; if (own(room)) App.rooms.leave(); follow(null); Office.leave(); World.paint(state); };
+  const step = n => own(room) ? App.rooms.step(n) : open(NAV[(NAV.indexOf(room) + n + NAV.length) % NAV.length]), city = () => { location.hash = ''; };
+  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('back').onclick = city; $('roomconnect').onclick = () => live.status === 'none' ? show('live') : connect();
   $('reset').onclick = () => { shut(); if (App.after.leave) App.after.leave(); if (room) city(); else World.home(1200); };
   addEventListener('hashchange', route);
   addEventListener('keydown', e => { if (e.key === 'Escape') panel ? shut() : room && city(); else if (room && !panel && e.key === 'ArrowRight') step(1); else if (room && !panel && e.key === 'ArrowLeft') step(-1); });
@@ -90,29 +101,29 @@
   /* ---- hands-off tour: a loop of slow shots, for a second monitor ---- */
   let tour = null, STOPS; const stops = () => [['wide'], ...(World.theme === 'modern' ? [] : [['street']]), ...(App.after.stops ? App.after.stops() : []), ...['regime', ...DISTRICTS.map(d => d.id), 'research'].flatMap(id => [['out', id], ['in', id]])];
   function caption() {
-    const [kind, id] = STOPS[tour.i]; if (kind === 'visit') { const c = App.after.caption(id); $('tourname').textContent = c[0]; $('tourname').className = c[1]; $('tourplace').textContent = c[2]; $('tourtext').textContent = c[3]; return; }
+    const [kind, id] = STOPS[tour.i]; if (kind === 'visit' || own(id)) { const c = App.after.caption(id); $('tourname').textContent = c[0]; $('tourname').className = c[1]; $('tourplace').textContent = c[2]; $('tourtext').textContent = c[3]; return; }
     if (kind === 'wide' || kind === 'street') { $('tourname').textContent = kind === 'street' ? 'Street level' : state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
     const r = state.d[id], s = id === 'research' ? null : SIG[r ? r.sig : state.state]; $('tourname').textContent = NAMES[id] + (r ? ' ' + s.mark + ' ' + s.word : ''); $('tourname').className = s ? s.cls : 'info'; $('tourplace').textContent = placeName(id);
     $('tourtext').textContent = r ? r.value + '. ' + r.reason : id === 'regime' ? `${state.word}, score ${signed(state.score, 0)} from ${state.n} votes.` : scanned ? `${scanned.passed} of ${scanned.rules.length} rules pass.` : 'Waiting for prices.';
   }
   function shoot(step) {
     if (step || !STOPS) { const at = STOPS && STOPS[tour.i].join(); STOPS = stops(); if (at) { const i = STOPS.findIndex(s => s.join() === at); if (i >= 0) tour.i = i; } } tour.i = (tour.i + step + STOPS.length) % STOPS.length; tour.t = 0; tour.cut = false; const [kind, id] = STOPS[tour.i], cam = World.camera, wide = Math.max(1, 1.25 / Math.max(.5, cam.aspect));
-    if (room) { room = null; Office.leave(); World.paint(state); } tour.close = kind !== 'wide'; $('labels').classList.toggle('off', tour.close); caption(); tour.len = kind === 'wide' ? 16 : kind === 'street' ? 14 : 10;
+    if (room) { leaveRoom(); room = null; } tour.close = kind !== 'wide'; $('labels').classList.toggle('off', tour.close); caption(); tour.len = kind === 'wide' ? 16 : kind === 'street' ? 14 : 10;
     const eye = V(), aim = V(), ang = (p, r, a, y) => { const b = Math.atan2(p.z, p.x) + a; return eye.set(Math.cos(b) * r, y, Math.sin(b) * r); };
     if (kind === 'wide') { const d = tour.lap++ % 2 ? -1 : 1; tour.move = u => { ang(V(0, 0, 1), 134 * wide, d * (u - .5) * 1.1, 52 * wide - u * 6); aim.set(0, 24, 0); }; }
     else if (kind === 'street') { tour.move = u => { const a = 1.18 + u * .34; eye.set(Math.cos(a) * 20.95, 2.1 + u * .4, Math.sin(a) * 20.95); aim.set(Math.cos(a + .6) * 19.4, 3.1, Math.sin(a + .6) * 19.4); }; } // a walk along the inner ring
-    else if (kind === 'visit') { const v = Village.view(id === 'hall' ? id : id.slice(2)); tour.move = u => { eye.copy(v.eye).multiplyScalar(1 + .12 * (wide - 1) - u * .04).setY(v.eye.y + 3 - u * 3).applyAxisAngle(V(0, 1, 0), .1 - u * .16); aim.copy(v.aim); }; }
+    else if (kind === 'visit') { const v = Village.view(id.startsWith('s:') ? id.slice(2) : id); tour.move = u => { eye.copy(v.eye).multiplyScalar(1 + .12 * (wide - 1) - u * .04).setY(v.eye.y + 3 - u * 3).applyAxisAngle(V(0, 1, 0), .1 - u * .16); aim.copy(v.aim); }; }
     else if (kind === 'out') { const b = World.buildings[id], far = id === 'regime' ? 68 : b.pos.length() + 27; tour.move = u => { ang(id === 'regime' ? V(.4, 0, 1) : b.pos, far * (id === 'regime' ? wide : 1) + 16 * (wide - 1) - u * 5, -.34 + u * .3, b.h * .72 + 9 + 7 * (wide - 1) - u * 2); aim.copy(b.pos).multiplyScalar(.93).setY(b.h * (id === 'regime' ? .62 : .56)); }; }
-    else { room = id; Office.draw(id, state, scanned); Office.enter(id, 0); if (World.buildings[id].beam) World.buildings[id].beam.visible = false; const p = cam.position.clone(), q = World.controls.target.clone(), side = V().crossVectors(q.clone().sub(p), V(0, 1, 0)).normalize(); tour.move = u => { eye.copy(p).addScaledVector(side, (u - .5) * 1.8).lerp(q, u * .1); aim.copy(q); }; }
+    else { room = id; paintRoom(); enterRoom(id, 0); if (!own(id) && World.buildings[id].beam) World.buildings[id].beam.visible = false; const p = cam.position.clone(), q = World.controls.target.clone(), side = V().crossVectors(q.clone().sub(p), V(0, 1, 0)).normalize(); tour.move = u => { eye.copy(p).addScaledVector(side, (u - .5) * 1.8).lerp(q, u * .1); aim.copy(q); }; }
     tour.eye = eye; tour.aim = aim; drive(0); setTimeout(() => $('fade').classList.remove('on'), 60);
   }
   function drive(dt) { if (!tour) return; tour.t += dt; const u = REDUCED ? .5 : Math.min(1, tour.t / tour.len); tour.move(u); World.camera.position.copy(tour.eye); World.controls.target.copy(tour.aim); World.camera.lookAt(tour.aim); if (tour.t > tour.len - .6 && !tour.cut) { tour.cut = true; $('fade').classList.add('on'); } if (tour.t > tour.len) shoot(1); }
   async function startTour() {
-    if (tour) return; STOPS = null; if (App.after.leave) App.after.leave(); shut(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); $('room').hidden = true; document.body.classList.remove('inroom'); document.body.classList.add('tour'); $('tour').hidden = false; labels.forEach(l => l.b.classList.remove('hot'));
+    if (tour) return; STOPS = null; leaveRoom(); room = null; if (App.after.leave) App.after.leave(); shut(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); $('room').hidden = true; document.body.classList.remove('inroom'); document.body.classList.add('tour'); $('tour').hidden = false; labels.forEach(l => l.b.classList.remove('hot'));
     tour = { i: 0, lap: 0 }; World.go(World.camera.position.clone(), World.controls.target.clone(), {}, 0); shoot(0); World.drive = drive; if (document.activeElement) document.activeElement.blur();
     try { const w = await navigator.wakeLock.request('screen'); if (tour) tour.lock = w; else w.release(); } catch (e) { } // keeps the screen awake where the browser allows it
   }
-  function stopTour() { if (!tour) return; if (tour.lock) tour.lock.release(); if (room) { room = null; Office.leave(); World.paint(state); } tour = null; World.drive = null; document.body.classList.remove('tour'); $('tour').hidden = true; $('fade').classList.remove('on'); $('labels').classList.remove('off'); World.home(1200); }
+  function stopTour() { if (!tour) return; if (tour.lock) tour.lock.release(); if (room) { leaveRoom(); room = null; } tour = null; World.drive = null; document.body.classList.remove('tour'); $('tour').hidden = true; $('fade').classList.remove('on'); $('labels').classList.remove('off'); World.home(1200); }
   addEventListener('pointerdown', e => { if (tour) { e.preventDefault(); e.stopPropagation(); stopTour(); swallow = true; } }, true); let swallow = false;
   addEventListener('click', e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true); addEventListener('keydown', e => { if (tour) { e.preventDefault(); e.stopPropagation(); stopTour(); } }, true);
   $('starttour').onclick = startTour;
@@ -125,6 +136,8 @@
     const ends = sets.map(s => ({ s, y: Y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y); ends.forEach(e => { e.y = Math.max(e.y, last + 17); last = e.y; });
     svg.innerHTML = [lo, hi].map(v => `<line x1="4" x2="${w - 74}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a4765"/>`).join('') + sets.map(s => `<polyline fill="none" stroke="${s.col}" stroke-width="2.2" stroke-linejoin="round" points="${s.v.map((v, i) => X(i, s.v.length).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`).join('') + ends.map(({ s, y }) => `<text x="${w - 68}" y="${y + 5}" style="fill:${s.col}">${fmt(s.v[s.v.length - 1])}</text>`).join('');
   }
+  /* Copy buttons: data-copy names the field to copy */
+  const copies = host => host.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const f = $(b.dataset.copy); f.focus(); f.select(); let ok = false; try { await navigator.clipboard.writeText(f.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e) { } } b.textContent = ok ? 'Copied' : 'Press Ctrl+C'; setTimeout(() => b.textContent = 'Copy', 2500); });
   const stats = l => `<dl class="stats">${l.map(([a, b, c]) => `<div><dt>${a}</dt><dd class="${c || ''}">${b}</dd></div>`).join('')}</dl>`;
   const importer = () => `<div class="drop" id="drop"><p>${trades.from === 'sample' ? 'These are sample trades. Load your own to replace them.' : `${trades.list.length} trades loaded from ${esc(trades.from)}.`}</p>
     <p class="soft">NinjaTrader 8: right-click the Trades grid in Trade Performance, then export to CSV. TradingView: export the List of trades from the Strategy Tester. The file stays in this browser.</p>
@@ -187,30 +200,39 @@
     failed: 'Robinhood did not return prices, so sample prices are still showing.', on: `Prices from Robinhood${live.at ? ', received ' + new Date(live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}.` })[live.status];
   const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const DENIED = ['needs_reauth', 'server_not_connected', 'selection_required', 'approval_denied', 'not_authorized', 'permission_denied'];
-  let timer; const later = () => { clearTimeout(timer); timer = setTimeout(() => { if (live.store && Object.keys(live.store.bars).length) refresh(live.store); else if (panel === 'live') show('live'); }, 250); };
+  let timer; const later = () => { clearTimeout(timer); timer = setTimeout(() => { if (live.store && Object.keys(live.store.bars).length) refresh(live.store); else { if (panel === 'live') show('live'); if (room) { paintRoom(); card(); } } }, 250); };
   function body(ev) { let d = ev.result.payload; if (typeof d === 'string') d = JSON.parse(d); return d && d.data || d || {}; }
-  function watch(label, tool, input, use, every) {
+  function watch(label, tool, input, use, every, stops = live.stops) {
     const stop = live.api.watchTool(SERVER, tool, input, ev => {
       if (ev.type === 'error') { live.errors[label] = ev.error.code || 'error'; if (live.status !== 'on') live.status = 'failed'; if (DENIED.includes(ev.error.code) && live.status === 'on') { live.status = 'failed'; live.store = null; refresh(sampleStore()); } return later(); }
       try { use(body(ev)); delete live.errors[label]; if (Object.keys(live.store.bars).length) live.status = 'on'; live.at = ev.result.cache && ev.result.cache.storedAt || Date.now(); } catch (e) { live.errors[label] = 'unreadable reply'; } later();
-    }, every ? { refetchInterval: every } : undefined); live.stops.push(stop);
+    }, every ? { refetchInterval: every } : undefined); stops.push(stop);
   }
   const toBars = r => (r.bars || []).filter(b => !b.interpolated).map(b => ({ t: String(b.begins_at).slice(0, 10), o: num(b.open_price), h: num(b.high_price), l: num(b.low_price), c: num(b.close_price) })).filter(b => b.o && b.h && b.l && b.c);
   async function connect() {
-    live.status = live.status === 'on' ? 'on' : 'asking'; if (panel === 'live') show('live');
+    live.status = live.status === 'on' ? 'on' : 'asking'; if (panel === 'live') show('live'); if (room) { paintRoom(); card(); }
     const api = window.claude && claude.use ? await claude.use('mcp').catch(() => null) : null;
-    if (!api) { live.status = 'none'; if (panel === 'live') show('live'); return; }
-    live.stops.forEach(s => typeof s === 'function' && s()); live.stops = []; live.api = api; live.errors = {}; live.store = live.store || { sample: false, bars: {}, quotes: {}, vix: null, spyLong: null };
+    if (!api) { live.status = 'none'; if (panel === 'live') show('live'); if (room) { paintRoom(); card(); } return; }
+    live.stops.forEach(s => typeof s === 'function' && s()); live.stops = []; live.api = api; live.errors = {}; live.store = live.store || { sample: false, bars: {}, quotes: {}, vix: null, spyLong: null, day: {} };
     const bars = d => { for (const r of d.results || []) { const b = toBars(r); if (b.length > 2) live.store.bars[r.symbol] = b; } };
     for (let i = 0; i < ALL_SYMS.length; i += 4) { const syms = ALL_SYMS.slice(i, i + 4); watch(syms.join(' '), 'get_equity_historicals', { symbols: syms, start_time: ago(270), interval: 'day' }, bars); }
     watch('SPY history', 'get_equity_historicals', { symbols: ['SPY'], start_time: ago(1250), interval: 'day' }, d => { const r = (d.results || [])[0]; live.store.spyLong = r ? toBars(r) : null; });
-    watch('Latest prices', 'get_equity_quotes', { symbols: ALL_SYMS }, d => { for (const r of d.results || []) { const q = r.quote || {}, a = num(q.last_trade_price), b = num(q.last_non_reg_trade_price), prev = num(q.adjusted_previous_close), p = b && String(q.venue_last_non_reg_trade_time) > String(q.venue_last_trade_time) ? b : a; if (p && prev) live.store.quotes[r.symbol] = { p, prev }; } }, 60000);
-    watch('VIX', 'get_index_quotes', { symbols: ['VIX'] }, d => { const q = (d.quotes || [])[0]; live.store.vix = q ? num(q.value) : null; }, 60000);
+    watch('Latest prices', 'get_equity_quotes', { symbols: ALL_SYMS }, quotes, 60000);
+    watch('VIX', 'get_index_quotes', { symbols: ['VIX'] }, d => { const q = (d.quotes || [])[0]; live.store.vix = q ? num(q.value) : null; }, 60000); if (room && !own(room)) follow(room);
+  }
+  function lastPrice(q) { const a = num(q.last_trade_price), b = num(q.last_non_reg_trade_price), late = b && String(q.venue_last_non_reg_trade_time) > String(q.venue_last_trade_time); return { p: late ? b : a, t: Date.parse(late ? q.venue_last_non_reg_trade_time : q.venue_last_trade_time) || 0, prev: num(q.adjusted_previous_close) }; }
+  function quotes(d) { for (const r of d.results || []) { const q = lastPrice(r.quote || {}); if (q.p && q.prev) live.store.quotes[r.symbol] = q; } }
+  /* while someone is in a room, its own prices come twice as often, with today's five minute bars */
+  let following = []; function follow(id) {
+    following.forEach(s => typeof s === 'function' && s()); following = []; if (!id || !live.api || !live.store || id === 'research') return; const d = DISTRICTS.find(x => x.id === id), syms = d ? d.syms : ['SPY'];
+    watch('Room prices', 'get_equity_quotes', { symbols: syms }, quotes, 30000, following);
+    watch('Today, ' + syms[0], 'get_equity_historicals', { symbols: [syms[0]], start_time: ago(5), interval: '5minute' }, x => { const b = ((x.results || [])[0] || {}).bars || [], all = b.filter(y => !y.interpolated).map(y => ({ t: Date.parse(y.begins_at), o: num(y.open_price), h: num(y.high_price), l: num(y.low_price), c: num(y.close_price) })).filter(y => y.t && y.o && y.h && y.l && y.c); if (!all.length) return;
+      const day = nyDay(all[all.length - 1].t); live.store.day[syms[0]] = { name: day === nyDay(Date.now()) ? 'today' : new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }), bars: all.filter(y => nyDay(y.t) === day) }; }, 60000, following);
   }
 
-  Object.defineProperties(App, Object.getOwnPropertyDescriptors({ $, esc, usd, pfs, chart, stats, show, shut, open, city, measure, NAMES, get state() { return state; }, get room() { return room; }, get panel() { return panel; }, get theme() { return theme; }, get touring() { return !!tour; } }));
+  Object.defineProperties(App, Object.getOwnPropertyDescriptors({ route, copies, body, lastPrice, measure, placeName, get live() { return live; }, $, esc, usd, pfs, chart, stats, show, shut, open, city, NAMES, get state() { return state; }, get room() { return room; }, get panel() { return panel; }, get theme() { return theme; }, get touring() { return !!tour; } }));
   World.quality(quality); setTheme(theme); refresh(sampleStore()); World.home(0);
   if (NAV.includes(location.hash.slice(1))) route(); else if (!REDUCED) { World.camera.position.set(70, 95, 190); World.home(2600); }
   World.start(); connect();
-  if (document.fonts) Promise.all(['600 38px "Barlow Semi Condensed"', '400 38px "Quattrocento Sans"', '600 38px Cinzel'].map(f => document.fonts.load(f))).then(() => { measure(); World.setAlerts(state.alerts); if (room) Office.draw(room, state, scanned); }).catch(() => { });
+  if (document.fonts) Promise.all(['600 38px "Barlow Semi Condensed"', '400 38px "Quattrocento Sans"', '600 38px Cinzel'].map(f => document.fonts.load(f))).then(() => { measure(); World.setAlerts(state.alerts); if (room) paintRoom(); }).catch(() => { });
 }

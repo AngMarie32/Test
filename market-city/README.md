@@ -26,19 +26,22 @@ Open `index.html` in a browser to run it on sample prices. No build step.
 | `js/app.js` | Labels, panels, camera tour, when sounds play, live price connection |
 | `js/sources.js` | Where strategies and alerts come from, and the requests to paste into Lovable |
 | `js/strategies.js` | Dollars per point, position and profit maths, the sample village |
-| `js/village.js` | Strategy houses, their growth, the Great Hall building |
+| `js/village.js` | Strategy houses, their growth, the Great Hall and the alerts building |
 | `js/hall.js` | Great Hall dashboard, Strategies panel, reading the sources |
+| `js/alerts.js` | Alert types, the four daily sends, the 6am day change, the archive's rules, sample alerts |
+| `js/rooms.js` | The alerts building: front desk, a room for each type, the archive, live prices beside alerts |
 | `js/ninja.js` | NinjaTrader add-on for the optional inbox |
 | `api/`, `server/` | The optional inbox: receives webhooks directly |
 
 Live prices work only on the published claude.ai page, through the viewer's own Robinhood
-connector, using three read-only tools: `get_equity_historicals`, `get_equity_quotes` and
-`get_index_quotes`.
+connector, using four read-only tools: `get_equity_historicals`, `get_equity_quotes`,
+`get_index_quotes` and `get_crypto_quotes`. While you are in a room its prices refresh every 30 seconds, with today's
+5 minute bars. Each room says whether its prices are live, from the last close, or samples.
 
 ## Strategies and alerts
 
 Every strategy is a house. It grows at 10 and 50 closed trades, and its colour shows its position.
-The Great Hall shows all of them on one page. Until a source is connected, the houses are samples.
+The Great Hall shows all of them on one page. Alerts are kept apart, in their own building. Until a source is connected, the houses are samples.
 
 On the published page, strategies and alerts arrive through claude.ai custom connectors, named exactly:
 
@@ -52,8 +55,22 @@ The Strategies panel holds the full request to paste into each Lovable project.
 The page only reads from the first two. It never places orders.
 
 The page asks for new trades every 20 seconds and re-reads the whole history every 5 minutes, when you come back to
-the page, and on Check again. Trades edited, added late or cleared on the site therefore change here too. Alerts are
-re-read in full every time.
+the page, and on Check again. Trades edited, added late or cleared on the site therefore change here too.
+
+### The alerts building
+
+The Owlery, the Wire Room or the Alert Center, depending on the theme. Inside are a front desk, a room each for stocks,
+options, futures, forex and perps, and the archive. A new alert lights a beam over the building.
+
+- The day runs from 6am to 6am New York time, so the 7pm send stays up overnight. At 6am the rooms clear.
+- Every day is kept in the archive, in the page's own private database (collection `alert-days`, one record per day).
+  Without that database, for example when the page is opened from a file, the last 120 days stay in the browser.
+- An alert's room comes from the feed's `market` field, or from its symbol when that is missing. Its send comes from the
+  `send` field, or from the time it arrived. Change the times in `SENDS` in `js/alerts.js`.
+- An alert deleted on the site goes from here too, as long as the site still returns alerts from that time.
+  Older days stay as they were.
+- Stock and option alerts show the live share price, perps the spot price. Robinhood has no futures or forex prices.
+- If a send or a type has not arrived for a week, the front desk says so and gives the request to paste into Lovable.
 
 ## Optional inbox
 

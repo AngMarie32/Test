@@ -353,6 +353,8 @@ const World = (() => {
     if (mode === 'auto' && !light && raw < 3) { count += raw; if (raw > 1 / 28) slow += raw; if (count > 5) { if (slow > count * .6) { light = true; size(); on.quality(); } count = slow = 0; } } // steady stutter: switch to the light picture
   }
   new ResizeObserver(() => { size(); on.resize(); }).observe(el); size();
+  /* draw the scene as if the screen were only this part of it, so a list can sit beside or under the monitors */
+  function region(r) { if (r) { camera.aspect = r.w / r.h; camera.setViewOffset(r.w, r.h, -r.x, -r.y, el.clientWidth, el.clientHeight); } else { camera.clearViewOffset(); camera.aspect = el.clientWidth / el.clientHeight; } camera.updateProjectionMatrix(); }
   const recast = () => { renderer.shadowMap.autoUpdate = true; shadow = 0; };
-  return { get info() { return renderer.info; }, wall, roof, boxGeo, cylGeo, frame, recast, drive: null, inside: false, quality, get light() { return light; }, lamps, setTheme, weather, get theme() { return theme; }, hooks, storm: false, add, polar, spot, clear, SP, RINGS, R, dot, glow, picks, ticks, tiers, ORDER, TOP, scene, camera, controls, buildings, on, paint, setAlerts, go, home, start: loop, el };
+  return { get info() { return renderer.info; }, wall, roof, boxGeo, cylGeo, frame, recast, drive: null, inside: false, quality, get light() { return light; }, lamps, setTheme, weather, get theme() { return theme; }, hooks, storm: false, add, polar, spot, clear, SP, RINGS, R, dot, glow, picks, region, ticks, tiers, ORDER, TOP, scene, camera, controls, buildings, on, paint, setAlerts, go, home, start: loop, el };
 })();

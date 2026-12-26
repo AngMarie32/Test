@@ -15,7 +15,8 @@ function readSource(src, d) {
     events: list(d.events).filter(e => Array.isArray(e) && /^\d{12,14}-/.test(e[0]) && e[1] && typeof e[1] === 'object').map(([id, e]) => {
       const o = { s: own(e.s) }; if (e.a === 'b' || e.a === 's') { o.a = e.a; o.q = figure(e.q) > 0 ? figure(e.q) : 1; } for (const k of ['p', 'm', 'v', 'c', 'n']) { const x = figure(e[k]); if (x !== undefined) o[k] = x; }
       for (const k of ['k', 'f', 'x', 'w']) if (e[k]) o[k] = word(e[k], 200); if (e.t) o.t = 1; return [word(id, 120), o]; }),
-    alerts: Array.isArray(d.alerts) ? d.alerts.filter(a => a && a.id != null && figure(a.at)).slice(0, 100).map(a => ({ id: own(a.id), at: figure(a.at), symbol: word(a.symbol, 20), side: a.side === 'sell' ? 'sell' : 'buy', entry: figure(a.entry), stop: figure(a.stop), target: figure(a.target), status: ['waiting', 'active', 'closed'].includes(a.status) ? a.status : 'closed', result: ['win', 'loss', 'expired'].includes(a.result) ? a.result : '', note: word(a.note, 240) })) : null,
+    alerts: Array.isArray(d.alerts) ? d.alerts.filter(a => a && a.id != null && figure(a.at)).slice(0, 600).map(a => cleanAlert(a, own(a.id))) : null,
+    asOf: figure(d.asOf) || 0, // set by sites that can answer "what changed since then"
     more: d.more === true, origin: /^https:\/\/[\w.:-]+$/.test(d.origin || '') ? d.origin : ''
   };
 }
@@ -47,21 +48,33 @@ Check before you finish: for each strategy, add up the profit of its closed trad
 ${RULES}
 
 When it is done, show me the output for my account with the values shortened, and list any field you could not fill.`,
-  fa: `Add an MCP server to this app at /mcp with OAuth sign-in, so I can add it as a custom connector in Claude. Give it exactly one tool, named read_city. It must be read-only and must work only for accounts with the admin role.
+  fa: `Update the read_city tool on this app's existing MCP server so it returns every alert I send to Telegram. Keep the tool name, the address, the OAuth sign-in and the admin-only check as they are, and do not change what is posted to Telegram.
 
-Input: { "since": string (optional) }. Ignore it.
+The problem: I send alerts at 7am, 9am, 3pm and 7pm New York time, covering stocks, options, futures, forex and perps. The tool returns only the 9am send, with no forex and no perps.
+
+First, find the code that posts each of the four sends to Telegram, and tell me where each one stores its alerts.
+- If a send is stored in another table, read that table too.
+- If a send is posted without being stored, make that send also save a copy of each alert, at the moment it is posted, in a new table named city_alerts that only admins can read. Do not use trade_signals for this, so nothing else on the site changes.
+
+Input: { "since": string (optional) }, a time in epoch milliseconds.
 
 Output:
 {
   "strategies": [],
   "events": [],
-  "alerts": [{ "id": "row id", "at": 1767000000000, "symbol": "NQ", "side": "buy" or "sell", "entry": 28275, "stop": 28225, "target": 28400, "status": "waiting" or "active" or "closed", "result": "win" or "loss" or "expired", "note": "short thesis or trigger" }]
+  "asOf": 1767000000000,
+  "alerts": [{ "id": "row id", "at": 1767000000000, "market": "stocks" or "options" or "futures" or "forex" or "perps", "send": "7am" or "9am" or "3pm" or "7pm", "symbol": "NQ", "side": "buy" or "sell", "entry": 28275, "stop": 28225, "target": 28400, "status": "waiting" or "active" or "closed", "result": "win" or "loss" or "expired", "note": "short thesis or trigger" }]
 }
 
-Take alerts from the trade_signals table only: the newest 50 by created_at. at is created_at in epoch milliseconds. side is direction, entry is entry_price, stop is stop_loss, target is take_profit. status is "closed" when is_active is false, "active" when triggered_at is set, and otherwise "waiting". Leave out result while an alert is open. note is trigger_condition if present, otherwise thesis, cut to 200 characters.
-This tool must not read any other table. In particular it must never read or return learner, profile, junior, parental consent or purchase data.
+Without since: every alert from the last 30 days, newest first, at most 500. With since: only alerts created or changed after that time.
+asOf is the server's time when it read the rows. If you cannot tell when an alert last changed, ignore since and leave asOf out.
+at is the time the alert was sent. send is which of the four sends it belongs to. market is the type of alert. Write forex symbols like EUR/USD and perps like BTC-PERP.
+side is direction, entry is entry_price, stop is stop_loss, target is take_profit. status is "closed" when is_active is false, "active" when triggered_at is set, and otherwise "waiting". Leave out result while an alert is open. note is trigger_condition if present, otherwise thesis, cut to 200 characters.
+Return each alert once. If the same alert is in two tables, return one of them.
+Read only the tables that hold these alerts. Never read or return learner, profile, junior, parental consent or purchase data.
 
-${RULES}
+Rules for the tool:
+${RULES.replace(/^.*\n/, '')}
 
-When it is done, tell me the connector address and show me one example alert.`
+When it is done, show me a table with one row for each send of the last 2 days: its time, how many alerts it had, and which markets. If a send is missing, tell me why.`
 };

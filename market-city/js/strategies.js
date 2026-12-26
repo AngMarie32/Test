@@ -37,6 +37,5 @@ function sampleVillage(now = Date.now()) {
     const t = now - (s.n - k) * 864e5 * .6 - r() * 9e6, up = r() < .55, move = s.px * .0016 * (.4 + r()) * (r() < s.edge ? 1.15 : -1), T = x => +(Math.round(x / s.tick) * s.tick).toFixed(2), p = T(s.px * (1 + (r() - .5) * .02)), open = k === s.n - 1 && s.id !== 'sample1';
     events.push([Math.round(t) + '-0', { s: s.id, a: up ? 'b' : 's', q: 1, p, m: up ? 1 : -1, f: '5' }]); if (!open) events.push([Math.round(t + 36e5) + '-0', { s: s.id, a: up ? 's' : 'b', q: 1, p: T(p + (up ? move : -move)), m: 0, f: '5' }]);
   }
-  const alerts = [['NQ', 'buy', 28275, 28225, 28400, 'active', '', 2, 'Holding above the opening range'], ['TSLA', 'buy', 398.5, 394, 407, 'waiting', '', 3, 'Break of the morning high'], ['ES', 'sell', 7495, 7507, 7465, 'closed', 'loss', 26, 'Rejection at 7,500'], ['NVDA', 'buy', 190.2, 188.4, 194, 'closed', 'win', 27, 'Pullback to VWAP']].map(([symbol, side, entry, stop, target, status, result, h, note], i) => ({ id: 'a' + i, at: now - h * 36e5, symbol, side, entry, stop, target, status, result, note }));
-  return { alerts, strategies: defs, events: events.sort((a, b) => parseInt(a[0]) - parseInt(b[0])) };
+  return { strategies: defs, events: events.sort((a, b) => parseInt(a[0]) - parseInt(b[0])) };
 }

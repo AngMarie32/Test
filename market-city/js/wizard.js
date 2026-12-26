@@ -146,7 +146,7 @@ const Wizard = (() => {
       const m = []; for (let i = 0; i < 46; i++) { const a = gap + .05 + i / 45 * (arc - .1); m.push([box(1.02, 1, .42).translate(0, 5.15, 13.48).rotateY(a), '#a9a3ac'], [box(1.1, .12, .5).translate(0, 5.68, 13.48).rotateY(a), '#eef1fb']); } k.put(join(m), paintM); }
     { for (const s of [-1, 1]) k.turret(s * 2.9, .5, 12.8, 1.2, 6.5, 4, 'blue', spire); }
 
-    api.parts = { box, cyl, cone, ball, boxW, cylW, gable, hat, doorway, collar, stone, timber, roofs, flat, goldM, snowM, stoneM, paintM, gate, skin: (t, color) => wallOf(t, color), shared: { has: g => Object.values(collars).includes(g) } };
+    api.parts = { owl: owlBody, box, cyl, cone, ball, boxW, cylW, gable, hat, doorway, collar, stone, timber, roofs, flat, goldM, snowM, stoneM, paintM, gate, skin: (t, color) => wallOf(t, color), shared: { has: g => Object.values(collars).includes(g) } };
     /* village, pines, mountains */
     const chimneys = [], plots = []; for (let i = 0; i < 64; i++) { let r, x, z; do { r = 70 + rnd() * 11;[x, z] = polar(spot(r), r); } while (!clear(x, z)); plots.push([x, z, .74 + rnd() * .2, (rnd() * 4 | 0) * 1.571 + (rnd() - .5) * .5]); } for (let i = 0; i < 92; i++) { const r = 96 + rnd() * 32, [x, z] = polar(spot(r), r); plots.push([x, z, .85 + rnd() * .3, (rnd() * 4 | 0) * 1.571 + (rnd() - .5) * .5]); }
     { const tone = ['#ffffff', '#dfe4ff', '#e9d3cb', '#d2e0dc', '#cfcadd'], v = new THREE.Vector3(); Houses.town([0, 1, 2, 3, 4].map(Houses.cottage), [wallOf('stone', '#fff4ea'), wallOf('timber'), slate('#8a93ad'), paintM, wallOf('timber', '#e9dccb')], plots, group, 1, (m, i, M, d, c) => { m.setColorAt(i, c.set(tone[rnd() * 5 | 0]).multiplyScalar(.8 + rnd() * .2)); chimneys.push(v.set(...d.smoke).applyMatrix4(M).clone()); }); }

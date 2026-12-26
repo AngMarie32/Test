@@ -39,9 +39,9 @@ const Office = (() => {
   }
 
   /* monitors: canvases drawn from the market state */
-  const W = 1024, H = 576, S = [0, 1, 2, 3, 4].map(() => {
+  const W = 1024, H = 576, S = [0, 1, 2, 3, 4].map(i => {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
-    const k = new THREE.Group(); g.add(k); const back = put(new THREE.BoxGeometry(4.5, 2.6, .12), black, 0, 0, .08, k); const s = put(new THREE.PlaneGeometry(4.36, 2.45), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), 0, 0, 0, k); s.rotation.y = Math.PI; return { c: c.getContext('2d'), t, k, back };
+    const k = new THREE.Group(); g.add(k); const back = put(new THREE.BoxGeometry(4.5, 2.6, .12), black, 0, 0, .08, k); const s = put(new THREE.PlaneGeometry(4.36, 2.45), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), 0, 0, 0, k); s.rotation.y = Math.PI; s.userData.id = 'screen:' + i; World.picks.push(s); return { c: c.getContext('2d'), t, k, back };
   });
   put(new THREE.CylinderGeometry(.12, .12, 5, 8), frameM, 0, 4.6, 3.75);
   function layout() { // x is mirrored: +x is on the viewer's left
@@ -55,7 +55,7 @@ const Office = (() => {
   function screen(i, title, draw) { const { c, t } = S[i]; c.fillStyle = look.bg; c.fillRect(0, 0, W, H); c.fillStyle = look.bar; c.fillRect(0, 0, W, 74); c.fillStyle = look === LOOK.wizard ? '#ffdf9a' : look === LOOK.spy ? '#5fe8fb' : '#e8eefc'; c.font = `600 36px ${look.head}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(title, 36, 50); draw(c); t.needsUpdate = true; }
   const text = (c, s, x, y, px, col = '#f3f6fc', w = 500, al = 'left', max) => { c.font = font(px, w); c.fillStyle = col; c.textAlign = al; c.fillText(s, x, y, max); };
   function wrap(c, s, x, y, px, col, max) { c.font = font(px); c.fillStyle = col; c.textAlign = 'left'; let l = ''; for (const w of s.split(' ')) { if (c.measureText(l + w).width > max) { c.fillText(l, x, y); y += px * 1.25; l = ''; } l += w + ' '; } c.fillText(l, x, y); return y + px * 1.25; }
-  function candles(c, bars) { const b = bars.slice(-28), lo = Math.min(...b.map(x => x.l)), hi = Math.max(...b.map(x => x.h)), Y = v => 520 - (v - lo) / (hi - lo) * 400, w = 850 / b.length;
+  function candles(c, bars, n = 28) { const b = bars.slice(-n), lo = Math.min(...b.map(x => x.l)), hi = Math.max(...b.map(x => x.h)), Y = v => 520 - (v - lo) / (hi - lo) * 400, w = 850 / b.length;
     b.forEach((x, i) => { const X = 40 + i * w + w / 2; c.fillStyle = x.c >= x.o ? SIG[1].hex : SIG[-1].hex; c.fillRect(X - 2, Y(x.h), 4, Y(x.l) - Y(x.h)); c.fillRect(X - w * .33, Math.min(Y(x.o), Y(x.c)), w * .66, Math.max(3, Math.abs(Y(x.o) - Y(x.c)))); });
     text(c, sig3(hi), 990, 128, 30, '#b9c4da', 500, 'right'); text(c, sig3(lo), 990, 530, 30, '#b9c4da', 500, 'right'); }
   function line(c, v, col, zero) { const lo = Math.min(...v, zero ? -1 : 1e9), hi = Math.max(...v, zero ? 1 : -1e9), X = i => 40 + i / (v.length - 1) * 830, Y = y => 520 - (y - lo) / (hi - lo || 1) * 390;
@@ -65,11 +65,12 @@ const Office = (() => {
   const none = c => text(c, 'No data yet', W / 2, 320, 48, '#94a0b8', 500, 'center');
 
   function draw(id, st, sc) {
-    const src = st.store.sample ? ', sample data' : '';
+    if (!st) return S.forEach((s, i) => screen(i, i ? '' : App.NAMES[id], c => i === 3 ? text(c, 'Loading live prices', W / 2, 320, 48, '#94a0b8', 500, 'center') : 0));
+    const src = st.store.sample ? ', sample data' : ', live', today = s => { const d = (st.store.day || {})[s]; return d && d.bars.length > 2 ? d : null; }, session = (s, bars) => { const d = today(s); return d ? [`${s} ${d.name}, 5 minute bars`, c => candles(c, d.bars, 78)] : [s + ', last 28 sessions', c => bars ? candles(c, bars) : none(c)]; };
     if (id === 'regime') {
       const col = SIG[st.state].hex;
       screen(0, 'Regime' + src, c => { text(c, st.word, 36, 200, 96, col, 700); text(c, `Score ${signed(st.score, 0)} from ${st.n} votes`, 36, 280, 48); [['▲ supportive', st.up, 1], ['● neutral', st.flat, 0], ['▼ risk', st.down, -1]].forEach(([a, n, k], i) => { text(c, String(n), 36 + i * 320, 430, 96, SIG[k].hex, 700); text(c, a, 36 + i * 320, 490, 36, '#b9c4da'); }); });
-      screen(1, 'SPY, last 28 sessions', c => st.d.equities.bars ? candles(c, st.d.equities.bars) : none(c));
+      screen(1, ...session('SPY', st.d.equities.bars));
       screen(2, 'Votes', c => rows(c, DISTRICTS.map(d => { const s = SIG[st.d[d.id].sig]; return [d.name, s.mark + ' ' + s.word, s.hex]; })));
       screen(3, 'Score by day', c => st.hist.length > 5 ? line(c, st.hist.slice(-60).map(x => x.c), col, true) : none(c));
       screen(4, 'Alerts', c => { let y = 140; if (!st.alerts.length) text(c, 'No alerts today', 36, y, 44); st.alerts.slice(0, 4).forEach(a => y = wrap(c, a.text, 36, y, 42, SIG[a.kind].hex, 940) + 24); });
@@ -83,21 +84,22 @@ const Office = (() => {
     } else {
       const r = st.d[id], s = SIG[r.sig], d = DISTRICTS.find(x => x.id === id);
       screen(0, r.name + src, c => { text(c, r.value, 36, 185, 76, s.hex, 700, 'left', 950); text(c, s.mark + ' ' + s.word, 36, 275, 54); if (r.range == null) return; c.fillStyle = '#33446f'; c.fillRect(36, 400, 950, 14); c.fillStyle = s.hex; c.fillRect(30 + r.range * 945, 376, 14, 62); text(c, `${r.keyName}: ${Math.round(r.range * 100)}% of its ${r.days} day range`, 36, 500, 40, '#b9c4da', 500, 'left', 950); });
-      screen(1, d.syms[0] + ', last 28 sessions', c => r.bars ? candles(c, r.bars) : none(c));
+      screen(1, ...session(d.syms[0], r.bars));
       screen(2, 'Key numbers', c => rows(c, [...r.rows.map(x => [x[0], x[1] + (x[2] == null ? '' : '  ' + signed(x[2], 2) + '%'), x[2] == null ? 0 : x[2] < 0 ? SIG[-1].hex : SIG[1].hex]), ...(r.f ? [['20 day average', sig3(r.f)], ['50 day average', sig3(r.s)]] : [])]));
       screen(3, (r.keyName || r.name) + ' trend', c => r.series ? line(c, r.series.slice(-90).map(x => x.c), s.hex) : none(c));
       screen(4, 'In and out', c => { text(c, 'Sends', 36, 140, 40, '#ffb638', 600); const y = wrap(c, r.reason, 36, 195, 42, '#f3f6fc', 940); text(c, 'Gets back', 36, y + 40, 40, '#55c1ff', 600); const a = st.alerts.find(x => x.from === id); wrap(c, a ? a.text : 'No alert. This vote only feeds the score.', 36, y + 95, 42, '#f3f6fc', 940); });
     }
   }
 
-  function enter(id, ms) {
+  function enter(id, ms, area) {
+    World.region(area || null);
     const b = World.buildings[id]; for (const k in World.buildings) World.buildings[k].root.visible = k !== id; if (b.beam) b.beam.visible = false;
     const y = Math.max(16, b.h * .74); g.position.copy(b.pos).setY(y); if (id === 'regime') g.lookAt(-30, y, 30); else g.lookAt(0, y, 0);
     g.visible = World.inside = true; g.updateMatrixWorld(true); const tall = layout();
-    const p = tall ? V(-1.2, 8.2, -14.6) : V(-4.4, 7.1, -9.2 * Math.max(1, 1.5 / World.camera.aspect)), t = tall ? V(0, 4.7, 3) : V(-.1, 4.3, 3);
+    const p = tall ? V(-1.2, 8.2, -14.6) : V(area ? 0 : -4.4, 7.1, -9.2 * Math.max(1, (area ? 1.72 : 1.5) / World.camera.aspect)), t = tall ? V(0, 4.7, 3) : V(-.1, 4.3, 3);
     World.go(g.localToWorld(p), g.localToWorld(t), { minDistance: 6, maxDistance: 24, maxPolarAngle: 1.62, autoRotate: false }, ms);
   }
-  function leave() { g.visible = World.inside = false; for (const k in World.buildings) World.buildings[k].root.visible = true; }
+  function leave() { World.region(null); accent(null); g.visible = World.inside = false; for (const k in World.buildings) World.buildings[k].root.visible = true; }
   /* spy office: a field agent in a hat, a turning globe and an open case of gadgets */
   let den = null; const plain = [floorM, frameM, deskM, top, jean, shoe].map(m => [m, m.color.getHex()]);
   function buildDen() {
@@ -111,11 +113,17 @@ const Office = (() => {
   }
   const dress = () => { const on = !!(den && den.agent && World.theme === 'spy'); if (den && den.agent) den.agent.forEach(o => o.visible = on); P.visible = !on; }; // the modelled agent takes the chair once he has loaded
   function setTheme(name) {
-    const spy = name === 'spy'; if (spy && !den) buildDen(); if (den) den.visible = den.hat.visible = spy; const suit = ['#122036', '#2f6f88', '#33475f', '#1b2536', '#18212f', '#0b0f17']; plain.forEach(([m, c], i) => spy ? m.color.set(suit[i]) : m.color.setHex(c)); light.color.set(spy ? '#22dbf9' : 0xffd76a); hairM.visible = !spy; dress();
+    if (lamps) accent(null); const spy = name === 'spy'; if (spy && !den) buildDen(); if (den) den.visible = den.hat.visible = spy; const suit = ['#122036', '#2f6f88', '#33475f', '#1b2536', '#18212f', '#0b0f17']; plain.forEach(([m, c], i) => spy ? m.color.set(suit[i]) : m.color.setHex(c)); light.color.set(spy ? '#22dbf9' : 0xffd76a); hairM.visible = !spy; dress();
     look = LOOK[name]; if (name === 'wizard' && !study) study = Wizard.study(g, S, light);
     M.visible = name !== 'wizard'; if (study) study.show(name === 'wizard'); S.forEach(s => s.back.material = name === 'wizard' ? study.gold : black);
     lamp.color.set(name === 'wizard' ? '#ffc98a' : '#ffe3b5'); cool.color.set(name === 'wizard' ? '#c49bff' : spy ? '#22dbf9' : '#8fb4ff'); if (spy) lamp.color.set('#cdefff');
   }
   const tick = t => { if (!g.visible) return; if (study && !M.visible) return study.tick(t); if (den && den.visible) den.tick(t); hands.forEach((h, i) => h.position.y = Math.abs(Math.sin(t * 9 + i * 1.7)) * .05); head.rotation.y = Math.sin(t * .6) * .22; };
-  return { enter, leave, draw, tick, setTheme };
+  /* the alert rooms: a sign over the monitors, and lamps in the colour of the room */
+  const board = canvasTex(1024, 144, () => { }), sign = put(new THREE.PlaneGeometry(6.4, .9), new THREE.MeshBasicMaterial({ map: board, transparent: true, toneMapped: false }), 0, 8.45, 3.4, g); sign.rotation.y = Math.PI; sign.visible = false; let lamps;
+  function accent(name, hex) {
+    sign.visible = !!name; if (!name) { if (lamps) { light.color.copy(lamps[0]); cool.color.copy(lamps[1]); lamps = null; } return; } if (!lamps) lamps = [light.color.clone(), cool.color.clone()]; light.color.set(hex); cool.color.set(hex);
+    const c = board.image.getContext('2d'); c.clearRect(0, 0, 1024, 144); c.font = `700 84px ${look.head}`; const w = c.measureText(name).width + 90; c.fillStyle = look.bg; c.fillRect(512 - w / 2, 6, w, 132); c.lineWidth = 7; c.strokeStyle = hex; c.strokeRect(512 - w / 2, 9, w, 126); c.fillStyle = hex; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, 512, 78); board.needsUpdate = true;
+  }
+  return { enter, leave, draw, tick, setTheme, accent, screen, text, wrap, rows, W, H };
 })();

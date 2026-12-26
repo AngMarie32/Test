@@ -2,7 +2,7 @@
 {
   const { $, esc, usd, pfs, chart, stats, extra, after, views } = App, SERVER = 'Market City', KEY = 'market-city-key';
   const link = { mode: 'looking', api: null, key: null, origin: '', error: '', at: null }; try { link.key = localStorage.getItem(KEY); } catch (e) { }
-  let defs = [], events = [], books = new Map(), numbers = new Map(), alerts = [], sample = true, chosen = null, freshKey = null, ninja = null, sure = null, formError = '', timer;
+  let defs = [], events = [], books = new Map(), numbers = new Map(), sample = true, chosen = null, freshKey = null, ninja = null, sure = null, formError = '', timer;
   const remember = k => { link.key = k; try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch (e) { } };
   const side = p => p > 0 ? ['▲ Long ' + p, 'up'] : p < 0 ? ['▼ Short ' + -p, 'down'] : ['Flat', 'none'], money = n => `<span class="${n < 0 ? 'down' : n > 0 ? 'up' : 'none'}">${usd(n)}</span>`;
   const px = n => n == null ? '' : (+n).toLocaleString('en-US', { maximumFractionDigits: 6 });
@@ -19,7 +19,7 @@
   }
   function replay(d) { const b = strategyBook(d); for (const [id, e] of events) if (e.s === d.id) applySignal(b, id, e); return b; }
   const wipe = () => { defs = []; events = []; books = new Map(); };
-  function samples() { wipe(); sample = true; const v = sampleVillage(); alerts = v.alerts; take(v, true); }
+  function samples() { wipe(); sample = true; take(sampleVillage(), true); }
 
   /* ---- sources: claude.ai connectors, or the inbox's own site ---- */
   const src = SOURCES.map(x => ({ ...x, state: 'off', error: '', cursor: '', defs: [], alerts: null, at: null })), inbox = src.find(x => x.inbox);
@@ -37,35 +37,38 @@
      on the site change here too. Nothing is replaced until every page has arrived. */
   const FULL = 3e5;
   async function readOne(s) {
-    const full = !!s.cursor && !s.inbox && !document.hidden && Date.now() - s.fullAt > FULL, start = full || !s.cursor, had = s.all || (s.all = []), seen = new Set(start ? [] : had.map(e => e[0])), got = []; let r, since = start ? '' : s.cursor, pages = 0;
+    const mark = s.cursor || (s.asOf ? String(s.asOf) : ''), full = !!mark && !s.inbox && !document.hidden && Date.now() - s.fullAt > FULL, start = full || !mark, had = s.all || (s.all = []), seen = new Set(start ? [] : had.map(e => e[0])), got = []; let r, since = start ? '' : mark, pages = 0; const asked = since;
     try {
       do { r = readSource(s, await call(s, 'read', since ? { since } : {})); for (const e of r.events) if (!seen.has(e[0])) { seen.add(e[0]); got.push(e); } if (r.events.length) since = r.events[r.events.length - 1][0]; } while (r.more && r.events.length && ++pages < 40);
     } catch (e) { s.fullAt = 0; throw e; }
-    s.cursor = since; s.defs = r.strategies; if (r.alerts) s.alerts = r.alerts; if (r.origin) link.origin = r.origin; s.state = 'on'; s.error = ''; s.at = Date.now(); if (start) s.fullAt = s.at;
+    s.cursor = r.events.length || s.cursor || got.length ? since : ''; s.defs = r.strategies; if (r.alerts) { s.alerts = !asked ? r.alerts : [...s.alerts.filter(a => !r.alerts.some(b => b.id === a.id)), ...r.alerts]; s.whole = !asked; s.asOf = r.asOf; } if (r.origin) link.origin = r.origin; s.state = 'on'; s.error = ''; s.at = Date.now(); if (start) s.fullAt = s.at;
     if (!full) { had.push(...got); return { events: got }; }
     s.all = got; const same = had.length <= got.length && had.every((e, i) => JSON.stringify(e) === JSON.stringify(got[i])); return same ? { events: got.slice(had.length) } : { events: got, reset: true };
   }
+  /* the alerts have their own building; this only hands them over */
+  const tellAlerts = f => App.alerts.take({ mode: f.state === 'on' && f.alerts ? 'live' : src.some(s => s.state === 'on') ? 'off' : link.mode === 'looking' ? 'looking' : 'sample', list: f.alerts || [], full: !!f.whole, error: f.error, at: f.at });
   let busy = null; const pull = retry => busy ? retry ? busy.then(() => pull(true)) : busy : (busy = pullNow(retry).finally(() => busy = null));
   async function pullNow(retry) {
-    clearTimeout(timer); if (retry) src.forEach(s => s.fullAt = 0); const was = link.mode + src.map(s => s.state + s.error), use = (link.api ? src : [inbox]).filter(s => retry === true || s.state !== 'off' || !s.tried), old = new Set(src.flatMap(s => s.alerts || []).map(a => a.id)), knew = src.some(s => s.alerts);
+    clearTimeout(timer); if (retry) src.forEach(s => s.fullAt = 0); const was = link.mode + src.map(s => s.state + s.error), use = (link.api ? src : [inbox]).filter(s => retry === true || s.state !== 'off' || !s.tried), feed = src.find(s => s.id === 'fa');
     const got = await Promise.all(use.map(async s => {
       const first = s.state === 'off' || !s.at; s.tried = true; try { const g = await readOne(s); return { first: first || !!g.reset, reset: g.reset && s.id + '.', events: g.events }; } catch (e) {
         if (!link.api) { if (link.mode === 'on') s.error = e.message; else if (e.message === 'unclaimed') link.mode = 'new'; else if (e.status === 401) link.mode = 'key'; else { link.mode = 'none'; if (e.status) s.error = e.message; } }
-        else if (MISSING.includes(e.code)) { s.state = 'off'; s.error = e.code === 'server_not_connected' ? '' : 'needs you to sign in or allow it.'; Object.assign(s, { defs: [], alerts: null, cursor: '', at: null, all: null }); events = events.filter(x => !x[1].s.startsWith(s.id + '.')); }
+        else if (MISSING.includes(e.code)) { s.state = 'off'; s.error = e.code === 'server_not_connected' ? '' : 'needs you to sign in or allow it.'; Object.assign(s, { defs: [], alerts: null, cursor: '', asOf: 0, at: null, all: null }); events = events.filter(x => !x[1].s.startsWith(s.id + '.')); }
         else s.error = e.message; return { first: true, events: [] };
       } }));
     const live = src.filter(s => s.state === 'on'); link.error = src.filter(s => s.error && s.state === 'on').map(s => (link.api ? s.server + ': ' : '') + s.error.replace(/\.?$/, '.')).join(' ');
     if (live.length) {
-      const opening = sample; if (sample) { wipe(); sample = false; } link.mode = 'on'; link.at = Math.max(...live.map(s => s.at)); alerts = src.flatMap(s => s.alerts || []).sort((a, b) => b.at - a.at);
+      const opening = sample; if (sample) { wipe(); sample = false; } link.mode = 'on'; link.at = Math.max(...live.map(s => s.at));
       const strategies = live.flatMap(s => s.defs), redone = got.filter(g => g.reset).map(g => g.reset), of = id => redone.some(x => id.startsWith(x)); if (redone.length) { events = events.filter(e => !of(e[1].s)); for (const id of [...books.keys()]) if (of(id)) books.delete(id); }
       take({ strategies, events: got.filter(g => g.first).flatMap(g => g.events) }, true); if (!opening) take({ strategies, events: got.filter(g => !g.first).flatMap(g => g.events) }, false); else take({ strategies, events: got.filter(g => !g.first).flatMap(g => g.events) }, true);
-      if (knew && alerts.some(a => !old.has(a.id) && a.status !== 'closed')) Sound.play('watch');
     } else if (link.api) { link.mode = 'none'; if (!sample) samples(); }
+    tellAlerts(feed);
     if (was !== link.mode + src.map(s => s.state + s.error) || link.error || got.some(g => g.reset)) { draw(); if (App.panel === 'strategies' && !$('panelbody').contains(document.activeElement)) App.show('strategies'); }
     if (live.length) timer = setTimeout(pull, document.hidden ? 60000 : 20000);
   }
+  const alone = () => { link.mode = 'none'; tellAlerts(src.find(s => s.id === 'fa')); draw(); };
   async function connect() {
-    if (window.claude && claude.use) { link.api = await claude.use('mcp').catch(() => null); if (!link.api) { link.mode = 'none'; return draw(); } } else if (!location.protocol.startsWith('http')) { link.mode = 'none'; return draw(); }
+    if (window.claude && claude.use) { link.api = await claude.use('mcp').catch(() => null); if (!link.api) return alone(); } else if (!location.protocol.startsWith('http')) return alone();
     await pull(true);
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden || link.mode !== 'on') return; src.forEach(s => { if (Date.now() - s.fullAt > 6e4) s.fullAt = 0; }); pull(); });
@@ -75,11 +78,10 @@
   const hallTag = tag('hall');
   const shape = d => ({ id: d.id, name: d.name, pos: books.get(d.id).pos, level: numbers.get(d.id).level });
   function village() {
-    Village.sync(defs.map(shape)); for (let i = extra.length - 1; i > 0; i--) if (!Village.houses.has(extra[i].id.slice(2))) { extra[i].b.remove(); extra.splice(i, 1); }
+    Village.sync(defs.map(shape)); for (let i = extra.length - 1; i >= 0; i--) if (extra[i].id.startsWith('s:') && !Village.houses.has(extra[i].id.slice(2))) { extra[i].b.remove(); extra.splice(i, 1); }
     for (const d of defs) { const k = Village.houses.get(d.id); if (!k) continue; const l = extra.find(x => x.id === 's:' + d.id) || tag('s:' + d.id, 92), p = books.get(d.id).pos; l.v.set(k.lot.x, k.h + 5.4, k.lot.z); l.b.style.setProperty('--c', p > 0 ? SIG[1].hex : p < 0 ? SIG[-1].hex : '#cbb9ea'); l.b.querySelector('i').textContent = p > 0 ? '▲' : p < 0 ? '▼' : '●'; l.b.querySelector('span').textContent = d.name; l.b.querySelector('small').textContent = 'Today ' + usd(numbers.get(d.id).today); }
-    const t = totals(); hallTag.v.copy(Village.HALL).setY(Village.hallTop); hallTag.b.style.setProperty('--c', '#ffd36b'); hallTag.b.querySelector('i').textContent = '★'; hallTag.b.querySelector('span').textContent = hallName(); hallTag.b.querySelector('small').textContent = `${defs.length} ${defs.length === 1 ? 'strategy' : 'strategies'}${sample ? ', sample' : openAlerts().length ? `, ${openAlerts().length} open alert${openAlerts().length > 1 ? 's' : ''}` : ''}`; App.measure(); return t;
+    const t = totals(); hallTag.v.copy(Village.HALL).setY(Village.hallTop); hallTag.b.style.setProperty('--c', '#ffd36b'); hallTag.b.querySelector('i').textContent = '★'; hallTag.b.querySelector('span').textContent = hallName(); hallTag.b.querySelector('small').textContent = `${defs.length} ${defs.length === 1 ? 'strategy' : 'strategies'}${sample ? ', sample' : ''}`; App.measure(); return t;
   }
-  const openAlerts = () => alerts.filter(a => a.status !== 'closed');
   const hallName = () => World.theme === 'spy' ? 'War Room' : 'Great Hall';
   const totals = () => { const all = defs.flatMap(d => books.get(d.id).trades).sort((a, b) => a.at - b.at); return { all, s: tradeStats(all), today: defs.reduce((a, d) => a + numbers.get(d.id).today, 0), open: defs.filter(d => books.get(d.id).pos).length }; };
 
@@ -88,22 +90,17 @@
   function warnings() {
     const w = []; for (const d of defs) { const b = books.get(d.id); if (sample) break; if (!b.last && !b.tested) w.push([d, 'has not sent anything yet.']); else if (!b.last) w.push([d, 'received a test, but no signal yet.']); if (b.missed) w.push([d, `missed ${b.missed} signal${b.missed > 1 ? 's' : ''}. Its position was corrected, but the profit of those trades is unknown.`]); if (b.unknown > b.missed) w.push([d, 'was already in a trade when it joined, so that trade has no profit here.']); if (b.trades.length && b.rate === 1 && !b.pv && /\d!|\d{4}$/.test(b.market)) w.push([d, 'trades a future I have no point value for. Set its dollars per point.']); } return w;
   }
-  function alertTable() {
-    if (!alerts.length) return '<p>No alerts yet.</p>'; const mark = a => a.status === 'active' ? ['Triggered', 'up'] : a.status === 'waiting' ? ['Waiting for entry', 'flat'] : { win: ['Win', 'up'], loss: ['Loss', 'down'], expired: ['Expired', 'none'] }[a.result] || ['Closed', 'none'], rank = { active: 0, waiting: 1, closed: 2 };
-    return `<div class="scroll"><table class="roster"><thead><tr><th>Alert</th><th>Status</th><th>Entry</th><th>Stop</th><th>Target</th><th>Sent</th></tr></thead><tbody>${[...alerts].sort((a, b) => rank[a.status] - rank[b.status] || b.at - a.at).slice(0, 12).map(a => { const [m, c] = mark(a); return `<tr><td><b>${a.side === 'buy' ? '▲ Buy' : '▼ Sell'} ${esc(a.symbol)}</b><span class="soft">${esc(a.note)}</span></td><td class="${c}">${m}</td><td>${px(a.entry)}</td><td>${px(a.stop)}</td><td>${px(a.target)}</td><td>${ago(a.at)}</td></tr>`; }).join('')}</tbody></table></div>`;
-  }
   function draw() {
     if (App.touring) return; const h = $('hall'); if (h.hidden) return; const S = App.state, t = totals(), focus = document.activeElement && document.activeElement.dataset.sid, body = $('hallbody'), y = body.scrollTop, warn = warnings(), rows = defs.map(d => ({ d, b: books.get(d.id), n: numbers.get(d.id) })).sort((a, b) => !!b.b.pos - !!a.b.pos || (b.b.last || 0) - (a.b.last || 0));
     const feed = rows.flatMap(({ d, b }) => b.log.map(l => ({ ...l, d }))).sort((a, b) => b.at - a.at).slice(0, 14);
-    $('hallnote').textContent = sample ? 'Sample strategies and alerts. Open Strategies to connect your own.' : link.error ? `Not updating: ${link.error} Trying again.` : `Your strategies, updated ${ago(link.at).toLowerCase()}.`; $('hallnote').className = link.error && !sample ? 'down' : 'soft';
+    $('hallnote').textContent = sample ? 'Sample strategies. Open Strategies to connect your own.' : link.error ? `Not updating: ${link.error} Trying again.` : `Your strategies, updated ${ago(link.at).toLowerCase()}.`; $('hallnote').className = link.error && !sample ? 'down' : 'soft';
     body.innerHTML = `<div class="hallgrid">
       <section class="wide">${stats([['Today, New York', usd(t.today), t.today < 0 ? 'down' : t.today > 0 ? 'up' : ''], ['In a trade', `${t.open} of ${defs.length}`], ['Net profit', usd(t.s.net || 0), t.s.net < 0 ? 'down' : t.s.net > 0 ? 'up' : ''], ['Win rate', t.s.n ? (t.s.win * 100).toFixed(0) + '%' : 'None yet'], ['Closed trades', t.s.n || 0], ['Worst drop', usd(t.s.dd || 0)]])}</section>
       ${warn.length ? `<section class="wide attention"><h3>Needs attention</h3><ul>${warn.map(([d, m]) => `<li><button type="button" class="text" data-sid="${esc(d.id)}">${esc(d.name)}</button> ${esc(m)}</li>`).join('')}</ul></section>` : ''}
       <section class="wide"><h3>Strategies</h3>${rows.length ? `<div class="scroll"><table class="roster"><thead><tr><th>Strategy</th><th>Position</th><th>Today</th><th>Net</th><th>Win rate</th><th>Factor</th><th>Trades</th><th>Last signal</th><th>Last 60 trades</th></tr></thead><tbody>${rows.map(({ d, b, n }) => { const [p, c] = side(b.pos); return `<tr><td><button type="button" class="text" data-sid="${esc(d.id)}">${esc(d.name)}</button><span class="soft">${esc([b.market, d.platform, d.account].filter(Boolean).join(' · '))}</span></td><td class="${c}">${p}${b.pos && b.avg != null ? `<span class="soft">at ${px(b.avg)}</span>` : ''}</td><td>${money(n.today)}</td><td>${money(n.net || 0)}</td><td>${n.n ? (n.win * 100).toFixed(0) + '%' : ''}</td><td>${n.n ? pfs(n.pf) : ''}</td><td>${n.n || 0}</td><td>${ago(b.last)}</td><td>${spark(b)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p>No strategies yet. Add one and its house appears in the village.</p>'}</section>
       <section><h3>All strategies together</h3>${t.all.length > 1 ? '<p class="soft">Running profit over every closed trade</p><svg id="hallchart" role="img" aria-label="Running profit of all strategies"></svg>' : '<p>The line starts after two closed trades.</p>'}</section>
       <section><h3>Latest signals</h3>${feed.length ? `<ul class="feed">${feed.map(l => `<li><span>${esc(l.d.name)}</span><span>${esc(l.what)}${l.price != null ? ' at ' + px(l.price) : ''}${l.pnl != null ? ' · ' + money(l.pnl) : ''}</span><span class="soft">${ago(l.at)}</span></li>`).join('')}</ul>` : '<p>Signals appear here as they arrive.</p>'}</section>
-      ${alerts.length || src.find(s => s.id === 'fa').state === 'on' ? `<section class="wide"><h3>Alerts from Free Agent Trader</h3>${alertTable()}</section>` : ''}
-      <section class="wide"><h3>Market</h3><p><b class="${SIG[S.state].cls}">${esc(S.word)}</b>, score ${signed(S.score, 0)}${S.store.sample ? ', on sample prices' : ''}. ${S.alerts.length ? esc(S.alerts.map(a => a.text).join('. ')) + '.' : 'No alerts.'}</p><div class="votes">${DISTRICTS.map(d => { const g = SIG[S.d[d.id].sig]; return `<button type="button" data-room="${d.id}"><span>${esc(d.name)}</span><span class="${g.cls}">${g.mark} ${g.word}</span></button>`; }).join('')}</div></section>
+      <section class="wide"><h3>Market</h3><p><b class="${SIG[S.state].cls}">${esc(S.word)}</b>, score ${signed(S.score, 0)}${S.store.sample ? ', on sample prices' : ''}. ${S.alerts.length ? esc(S.alerts.map(a => a.text).join('. ')) + '.' : 'No warnings.'}</p><div class="votes">${DISTRICTS.map(d => { const g = SIG[S.d[d.id].sig]; return `<button type="button" data-room="${d.id}"><span>${esc(d.name)}</span><span class="${g.cls}">${g.mark} ${g.word}</span></button>`; }).join('')}</div></section>
       <p class="wide soft">Profit counts closed trades only, from the prices each source reported. Paper trades are included. An open trade shows its average entry, not its live profit. Your broker statement is the final word.</p></div>`;
     if (t.all.length > 1) chart(body, [{ v: t.s.eq.map(x => x.c), col: t.s.net < 0 ? '#ff5476' : '#35d98a' }], usd, $('hallchart'));
     body.scrollTop = y; body.querySelectorAll('[data-sid]').forEach(b => { b.onclick = () => pick(b.dataset.sid); }); body.querySelectorAll('[data-room]').forEach(b => b.onclick = () => App.open(b.dataset.room)); if (focus && !App.panel) { const b = [...body.querySelectorAll('[data-sid]')].find(x => x.dataset.sid === focus); if (b) b.focus({ preventScroll: true }); }
@@ -117,7 +114,7 @@
   function stand(v) { // with the panel open, look a little to the side so the house stays in view
     if (innerWidth > 900) { const s = V().crossVectors(v.aim.clone().sub(v.eye), V(0, 1, 0)).normalize().multiplyScalar(9.5 * Math.min(1, 520 / innerWidth * 2)); v.aim.add(s); v.eye.addScaledVector(s, .35); } World.go(v.eye, v.aim, { minDistance: 14, maxDistance: 260, maxPolarAngle: 1.45 }, 1300);
   }
-  function visit(id) { if (id === 'hall') return openHall(); const v = Village.view(id.slice(2)); if (App.room || !v) return; Sound.play('door'); stand(v); pick(id.slice(2)); }
+  function visit(id) { if (id === 'hall') return openHall(); if (App.rooms.has(id)) return App.open(id); const v = Village.view(id.slice(2)); if (App.room || !v) return; Sound.play('door'); stand(v); pick(id.slice(2)); }
 
   /* ---- Strategies panel ---- */
   const TV = '{"action":"{{strategy.order.action}}","qty":"{{strategy.order.contracts}}","price":"{{strategy.order.price}}","position":"{{strategy.market_position}}","size":"{{strategy.market_position_size}}","ticker":"{{ticker}}","tf":"{{interval}}"}';
@@ -135,7 +132,7 @@
     if (link.mode === 'looking') return '<p>Looking for your inbox.</p>';
     if (link.mode === 'new') return `<p>This inbox has no owner yet. Set it up now to make it yours.</p><button type="button" class="main" id="claim">Make this my inbox</button>${err}`;
     if (link.mode === 'key') return `<form id="kform"><p>Enter your city key to open your village on this device.</p><label for="kin">City key</label><input id="kin" type="password" required autocomplete="off"><button type="submit" class="main">Open my village</button>${link.key ? '<p class="down" role="alert">The saved key was not accepted.</p>' : ''}</form>`;
-    return `<p>The houses and alerts you see are samples. Connect your own sites below and they replace the samples.</p>${err}${sourceList()}`;
+    return `<p>The houses and alerts are samples. Connect your own sites below and they replace the samples.</p>${err}${sourceList()}`;
   }
   function sourceList() {
     if (!link.api) return location.protocol.startsWith('http') && !window.claude ? '' : '<p>Open this page on claude.ai, signed in, to connect your sites.</p>';
@@ -165,7 +162,7 @@
   }, body => {
     const on = (id, f) => { const e = $(id); if (e) e.onclick = async () => { e.disabled = true; try { await f(); } catch (x) { formError = x.message; App.show('strategies'); } e.disabled = false; }; }, again = () => App.show('strategies');
     body.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => $('hall').hidden ? visit('s:' + b.dataset.pick) : pick(b.dataset.pick));
-    body.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const f = $(b.dataset.copy); f.focus(); f.select(); let ok = false; try { await navigator.clipboard.writeText(f.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e) { } } b.textContent = ok ? 'Copied' : 'Press Ctrl+C'; setTimeout(() => b.textContent = 'Copy', 2500); });
+    App.copies(body);
     on('sback', () => { chosen = null; formError = ''; again(); body.scrollTop = 0; }); on('retry', async () => { await pull(true); again(); }); on('claim', async () => { const r = await ask('claim'); remember(r.key); freshKey = r.key; link.origin = r.origin; await pull(true); again(); });
     on('ninja', async () => { ninja = (await ask('ninja')).token; again(); }); on('nfresh', async () => { ninja = (await ask('ninja', { fresh: true })).token; again(); });
     on('stest', async () => { await ask('test', { id: chosen }); await pull(); again(); }); on('srelink', async () => { await ask('relink', { id: chosen }); await pull(); again(); });
@@ -181,9 +178,10 @@
 
   /* ---- hooks for the city ---- */
   Object.assign(after, {
-    visit, leave, paint: draw, theme: () => { Village.theme(); village(); $('openhall').textContent = $('halltitle').textContent = hallName(); },
-    stops: () => [['visit', 'hall'], ...[...defs].filter(d => Village.houses.has(d.id)).sort((a, b) => (books.get(b.id).last || 0) - (books.get(a.id).last || 0)).slice(0, 6).map(d => ['visit', 's:' + d.id])],
-    caption(id) { if (id === 'hall') { const t = totals(); return [hallName(), 'info', sample ? 'Sample strategies' : '', `${t.open} of ${defs.length} in a trade. Today ${usd(t.today)}, net ${usd(t.s.net || 0)}.`]; } const d = defs.find(x => x.id === id.slice(2)); if (!d) return ['Strategy removed', 'none', '', '']; const b = books.get(d.id), n = numbers.get(d.id), [p, c] = side(b.pos); return [d.name, c, [b.market, d.platform].filter(Boolean).join(' · ') + (sample ? ' · Sample' : ''), `${p}. Today ${usd(n.today)}, net ${usd(n.net || 0)} over ${n.n || 0} trades.`]; }
+    visit, leave, paint: draw, theme: () => { Village.theme(); App.alerts.label(); village(); $('openhall').textContent = $('halltitle').textContent = hallName(); },
+    stops: () => [['visit', 'hall'], ['visit', 'alerts'], ['in', 'alerts'], ...[...defs].filter(d => Village.houses.has(d.id)).sort((a, b) => (books.get(b.id).last || 0) - (books.get(a.id).last || 0)).slice(0, 6).map(d => ['visit', 's:' + d.id])],
+    caption(id) { if (App.rooms.has(id)) return App.rooms.caption(); if (id === 'hall') { const t = totals(); return [hallName(), 'info', sample ? 'Sample strategies' : '', `${t.open} of ${defs.length} in a trade. Today ${usd(t.today)}, net ${usd(t.s.net || 0)}.`]; } const d = defs.find(x => x.id === id.slice(2)); if (!d) return ['Strategy removed', 'none', '', '']; const b = books.get(d.id), n = numbers.get(d.id), [p, c] = side(b.pos); return [d.name, c, [b.market, d.platform].filter(Boolean).join(' · ') + (sample ? ' · Sample' : ''), `${p}. Today ${usd(n.today)}, net ${usd(n.net || 0)} over ${n.n || 0} trades.`]; }
   });
-  after.theme(); samples(); connect();
+  App.pull = () => link.mode === 'on' && link.at < Date.now() - 4000 ? pull() : null;
+  after.theme(); samples(); if (window.claude && claude.use) tellAlerts(src.find(s => s.id === 'fa')); connect(); App.route();
 }

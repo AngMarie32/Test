@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Market city</title>
-<meta name="claude:search" content="A 3D trading world with wizard, spy headquarters and modern city themes. Market districts vote risk-on or risk-off, each TradingView or NinjaTrader strategy from Trade Pulse or a webhook gets its own house, and the Great Hall shows every strategy, position, profit and Free Agent Trader alert in one dashboard. Also has rule backtests, imported trades, live prices, sounds and a hands-off camera tour. A trading dashboard drawn as a night city.">
+<meta name="claude:search" content="A 3D trading world with wizard, spy headquarters and modern city themes. Market districts vote risk-on or risk-off, each TradingView or NinjaTrader strategy from Trade Pulse or a webhook gets its own house, and the Great Hall shows every strategy, position and profit in one dashboard. A separate alerts building has a room each for stock, option, futures, forex and perp alerts, plus a dated archive. Also has rule backtests, imported trades, live prices, sounds and a hands-off camera tour. A trading dashboard drawn as a night city.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -23,6 +23,7 @@
   <div class="roomhead"><h2><span id="roomname"></span> <small id="roomplace"></small></h2><strong id="roomsig"></strong></div>
   <p id="roomval"></p>
   <p id="roomrule"></p>
+  <p class="liveline"><span id="roomlive"></span> <button type="button" id="roomconnect" hidden></button></p>
   <div class="row">
     <button id="prev" type="button">Previous</button>
     <button id="next" type="button">Next</button>
@@ -35,6 +36,12 @@
   <div id="hallbody"></div>
 </section>
 
+<section id="sheet" hidden aria-labelledby="sheetname">
+  <div class="sheethead"><div><h2 id="sheetname" tabindex="-1"></h2><p id="sheetnote" role="status"></p></div><button type="button" class="main" id="sheetback">Back to city</button></div>
+  <div id="sheettabs" role="group" aria-label="Alert rooms"></div>
+  <div id="sheetbody"></div>
+</section>
+
 <div id="fade"></div>
 <section id="tour" hidden>
   <h2 id="tourname"></h2><p id="tourplace"></p><p id="tourtext"></p><p class="soft">Click anywhere to stop the tour</p>
@@ -42,6 +49,7 @@
 
 <nav aria-label="Panels">
   <button type="button" id="openhall">Great Hall</button>
+  <button type="button" id="openalerts">Alerts</button>
   <button type="button" data-panel="strategies">Strategies</button>
   <button type="button" id="starttour">Tour</button>
   <button type="button" data-panel="themes">Themes</button>
@@ -66,6 +74,7 @@
 <script src="js/strategies.js"></script>
 <script src="js/ninja.js"></script>
 <script src="js/sources.js"></script>
+<script src="js/alerts.js"></script>
 <script src="js/assets.js"></script>
 <script src="js/ground.js"></script>
 <script src="js/world.js"></script>
@@ -77,6 +86,7 @@
 <script src="js/office.js"></script>
 <script src="js/village.js"></script>
 <script src="js/app.js"></script>
+<script src="js/rooms.js"></script>
 <script src="js/hall.js"></script>
 </body>
 </html>
