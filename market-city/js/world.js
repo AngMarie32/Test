@@ -202,14 +202,16 @@ const World = (() => {
     ribbons.forEach(r => { scene.remove(r); r.material.map.dispose(); r.material.dispose(); r.geometry.dispose(); });
     ribbons = list.slice(0, 3).map(a => {
       const col = SIG[a.kind].hex, tex = canvasTex(1024, 88, (g, w, h) => { g.fillStyle = a.kind < 0 ? '#4d1526' : a.kind > 0 ? '#0f3b2a' : '#3c2d12'; g.beginPath(); g.roundRect ? g.roundRect(3, 3, w - 6, h - 6, 41) : g.rect(3, 3, w - 6, h - 6); g.fill(); g.lineWidth = 4; g.strokeStyle = col; g.stroke(); g.fillStyle = col; g.font = '600 48px "Barlow Semi Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.text, w / 2, h / 2 + 2, w - 50); });
-      const m = add(new THREE.Mesh(new THREE.PlaneGeometry(30, 2.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: 2, toneMapped: false, depthWrite: false })));
+      const m = add(new THREE.Mesh(new THREE.PlaneGeometry(30, 2.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: 2, toneMapped: false, depthWrite: false, depthTest: false })));
       const p = buildings[a.from].pos; m.position.copy(p).multiplyScalar(.54).setY(11); m.renderOrder = 2; return m;
     });
   }
   /* each ribbon keeps to its road but rolls to face the camera */
   const ax = V(), nz = V(), up = V(), basis = new THREE.Matrix4();
   function turnRibbons() {
+    const inside = Object.values(buildings).some(b => !b.g.visible); // an office is open
     for (const r of ribbons) {
+      r.visible = !inside;
       ax.copy(r.position).setY(0).normalize(); nz.copy(camera.position).sub(r.position); nz.addScaledVector(ax, -nz.dot(ax)).normalize(); up.crossVectors(nz, ax);
       if (up.y < 0) { ax.negate(); up.negate(); } r.quaternion.setFromRotationMatrix(basis.makeBasis(ax, up, nz));
     }
