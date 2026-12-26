@@ -23,7 +23,7 @@ const Office = (() => {
     put(join([[new THREE.BoxGeometry(1.5, .06, 1.1), '#2b3350'], [new THREE.BoxGeometry(1.4, .05, 1).translate(0, .04, 0), '#f6f3ea'], [new THREE.CylinderGeometry(.04, .04, 1, 8).rotateZ(1.571).rotateY(.7).translate(.2, .12, 0), '#d9486a']]), new THREE.MeshStandardMaterial({ vertexColors: true }), 1.2, 2.28, 1.3).rotation.y = .25; }
 
   /* chair and trader */
-  const P = new THREE.Group(); P.position.set(3, 0, -1.1); P.scale.setScalar(.92); M.add(P);
+  const P0 = new THREE.Group(); P0.position.set(3, 0, -1.1); M.add(P0); const P = new THREE.Group(); P.scale.setScalar(.92); P0.add(P);
   put(new THREE.CylinderGeometry(.95, .9, .26, 24), black, 0, 1.45, 0, P); put(new THREE.CylinderGeometry(.1, .1, 1.2, 8), frameM, 0, .8, 0, P);
   for (let i = 0; i < 5; i++) { const l = put(new THREE.BoxGeometry(1.2, .1, .15), frameM, Math.cos(i * 1.257) * .55, .16, Math.sin(i * 1.257) * .55, P); l.rotation.y = -i * 1.257; }
   { const b = put(new THREE.CapsuleGeometry(.72, .9, 6, 16), black, 0, 2.75, -.82, P); b.scale.z = .22; }
@@ -47,7 +47,7 @@ const Office = (() => {
   function layout() { // x is mirrored: +x is on the viewer's left
     const tall = World.camera.aspect < .85, pos = tall ? [[0, 8.6], [0, 5.95], [4.6, 5.95], [0, 3.3], [-4.6, 5.95]] : [[2.3, 6.45], [-2.3, 6.45], [4.5, 3.8], [0, 3.8], [-4.5, 3.8]];
     S.forEach((s, i) => { const [x, y] = pos[i], side = Math.abs(x) > 4; s.k.position.set(x, tall && i === 3 ? 3.75 : y + (tall ? .45 : 0), side ? 3 : 3.45); s.k.rotation.y = side ? Math.sign(x) * .3 : 0; });
-    P.position.x = K.position.x = tall ? 2.3 : 4.9; if (study) study.place(P.position.x, tall); return tall;
+    P0.position.x = K.position.x = tall ? 2.3 : 4.9; if (study) study.place(P0.position.x, tall); return tall;
   }
   const LOOK = { modern: { bg: '#10172a', bar: '#25335a', face: '"Barlow Semi Condensed","Arial Narrow",sans-serif', head: '"Barlow Semi Condensed","Arial Narrow",sans-serif' }, wizard: { bg: '#1c1230', bar: '#4a2a5e', face: '"Quattrocento Sans",sans-serif', head: 'Cinzel,Georgia,serif' }, spy: { bg: '#060d1a', bar: '#0d2c42', face: 'Inter,"Segoe UI",sans-serif', head: '"JetBrains Mono",monospace' } };
   let look = LOOK.modern, study = null;
@@ -104,11 +104,14 @@ const Office = (() => {
     den = new THREE.Group(); M.add(den); const hat = new THREE.Group(); hat.position.set(0, .3, -.03); hat.rotation.x = -.08; head.add(hat); const felt = mat(0x1c2940, .85), cy = basic('#22dbf9');
     put(new THREE.CylinderGeometry(1, 1, .06, 32), felt, 0, .06, 0, hat).scale.z = .9; put(new THREE.CylinderGeometry(.46, .58, .56, 24), felt, 0, .36, 0, hat); put(new THREE.CylinderGeometry(.585, .595, .12, 24), cy, 0, .15, 0, hat);
     const stand = put(new THREE.CylinderGeometry(.5, .9, 2.2, 20), frameM, -7.7, 1.1, 1.2, den); stand.name = 'stand'; const globe = new THREE.Group(); globe.position.set(-7.7, 4, 1.2); den.add(globe); put(new THREE.IcosahedronGeometry(1.5, 2), new THREE.MeshBasicMaterial({ color: '#22dbf9', wireframe: true, transparent: true, opacity: .65, toneMapped: false }), 0, 0, 0, globe); put(new THREE.SphereGeometry(1.25, 24, 16), new THREE.MeshStandardMaterial({ color: '#0d2438', emissive: '#0f6d86', emissiveIntensity: .7 }), 0, 0, 0, globe); const ring = put(new THREE.TorusGeometry(1.9, .05, 8, 48), basic('#ffb020'), -7.7, 4, 1.2, den); ring.rotation.x = 1.3;
-    const c = join([[new THREE.BoxGeometry(2, .4, 1.2).translate(0, .2, 0), '#38485f'], [new THREE.BoxGeometry(1.84, .06, 1.04).translate(0, .4, 0), '#0c1626'], [new THREE.BoxGeometry(2, 1.2, .14).rotateX(.25).translate(0, .95, .72), '#38485f'], ...[-.6, -.1, .4].map((x, i) => [new THREE.CylinderGeometry(.14, .14, .3, 14).translate(x, .5, -.2), ['#ffb020', '#22dbf9', '#ff4655'][i]]), [new THREE.BoxGeometry(1.1, .12, .24).translate(-.1, .47, .22), '#c3d2e8']]); put(c, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .3 }), -2.7, 2.24, 1.5, den);
-    den.hat = hat; den.tick = t => { globe.rotation.y = t * .5; };
+    const c = join([[new THREE.BoxGeometry(2, .4, 1.2).translate(0, .2, 0), '#38485f'], [new THREE.BoxGeometry(1.84, .06, 1.04).translate(0, .4, 0), '#0c1626'], [new THREE.BoxGeometry(2, 1.2, .14).rotateX(.25).translate(0, .95, .72), '#38485f'], ...[-.6, -.1, .4].map((x, i) => [new THREE.CylinderGeometry(.14, .14, .3, 14).translate(x, .5, -.2), ['#ffb020', '#22dbf9', '#ff4655'][i]]), [new THREE.BoxGeometry(1.1, .12, .24).translate(-.1, .47, .22), '#c3d2e8']]); const c0 = put(c, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .3 }), -2.7, 2.24, 1.5, den);
+    den.hat = hat; den.tick = t => { globe.rotation.y = t * .5; }; const S = 3.15;
+    Promise.all([People.crowd('people-spy', 'trench', [{ clip: 'desk', phase: .1, speed: .1 }], P0), Models.put('room-spy', 'chair', P0, 0, 0, -.35, 0, S)]).then(([c, chair]) => { c.set(0, 0, (.50 - c.hip) * S, 0, 0, S); den.agent = [c.m, chair]; dress(); }).catch(() => { });
+    for (const [n, x, y, z, a, s] of [['radio', -4.5, 2.24, 1.7, Math.PI, 3.2], ['camera', -1.35, 2.24, 1.15, 2.6, 3.6], ['binoculars', .9, 2.24, 1.5, 2.2, 3.6], ['case', 8.3, 0, -.6, .5, 2.6], ['lamp', 6.3, 2.24, 2.5, 2.4, 2.3]]) Models.put('room-spy', n, den, x, y, z, a, s).catch(() => { }); c0.visible = false;
   }
+  const dress = () => { const on = !!(den && den.agent && World.theme === 'spy'); if (den && den.agent) den.agent.forEach(o => o.visible = on); P.visible = !on; }; // the modelled agent takes the chair once he has loaded
   function setTheme(name) {
-    const spy = name === 'spy'; if (spy && !den) buildDen(); if (den) den.visible = den.hat.visible = spy; const suit = ['#122036', '#2f6f88', '#33475f', '#1b2536', '#18212f', '#0b0f17']; plain.forEach(([m, c], i) => spy ? m.color.set(suit[i]) : m.color.setHex(c)); light.color.set(spy ? '#22dbf9' : 0xffd76a); hairM.visible = !spy;
+    const spy = name === 'spy'; if (spy && !den) buildDen(); if (den) den.visible = den.hat.visible = spy; const suit = ['#122036', '#2f6f88', '#33475f', '#1b2536', '#18212f', '#0b0f17']; plain.forEach(([m, c], i) => spy ? m.color.set(suit[i]) : m.color.setHex(c)); light.color.set(spy ? '#22dbf9' : 0xffd76a); hairM.visible = !spy; dress();
     look = LOOK[name]; if (name === 'wizard' && !study) study = Wizard.study(g, S, light);
     M.visible = name !== 'wizard'; if (study) study.show(name === 'wizard'); S.forEach(s => s.back.material = name === 'wizard' ? study.gold : black);
     lamp.color.set(name === 'wizard' ? '#ffc98a' : '#ffe3b5'); cool.color.set(name === 'wizard' ? '#c49bff' : spy ? '#22dbf9' : '#8fb4ff'); if (spy) lamp.color.set('#cdefff');

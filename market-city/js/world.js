@@ -22,7 +22,7 @@ const World = (() => {
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x46516c, 95, 290);
   const camera = new THREE.PerspectiveCamera(42, 1, .3, 900);
   const controls = new THREE.OrbitControls(camera, el);
-  Object.assign(controls, { enableDamping: true, dampingFactor: .07, maxPolarAngle: 1.45, minDistance: 34, maxDistance: 230, enablePan: false, autoRotateSpeed: .28, rotateSpeed: .6 });
+  Object.assign(controls, { enableDamping: true, dampingFactor: .07, maxPolarAngle: 1.45, minDistance: 22, maxDistance: 230, enablePan: false, autoRotateSpeed: .28, rotateSpeed: .6 });
   let lampM; const lamps = [], cars = [], couriers = [], buildings = {}, picks = [], ticks = { modern: [], wizard: [], spy: [] };
   const add = (m, p = scene) => (p.add(m), m);
   const modern = add(new THREE.Group()); let theme = 'modern', last = null, preview = null; // each theme keeps its scenery in one group
@@ -75,7 +75,7 @@ const World = (() => {
       g.setLineDash([]);
       g.fillStyle = spy ? '#0f1c30' : '#4b546b'; g.beginPath(); g.arc(0, 0, 14.6, 0, 7); g.fill(); g.lineWidth = .5; g.strokeStyle = spy ? '#22dbf9' : '#f0c36a'; g.beginPath(); g.arc(0, 0, 13.8, 0, 7); g.stroke();
     });
-  const groundMaps = { modern: streets(false) }, ground = add(new THREE.Mesh(new THREE.CircleGeometry(R, 80), new THREE.MeshStandardMaterial({ roughness: .95, map: groundMaps.modern })));
+  const grounds = {}, groundMaps = { modern: streets(false) }, ground = add(new THREE.Mesh(new THREE.CircleGeometry(R, 80), new THREE.MeshStandardMaterial({ roughness: .95, map: groundMaps.modern })));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
   const apron = add(new THREE.Mesh(new THREE.RingGeometry(R - 1, 420, 64), new THREE.MeshStandardMaterial({ color: 0x7d879c, roughness: 1 }))); apron.rotation.x = -Math.PI / 2; apron.position.y = -.05;
 
@@ -275,7 +275,7 @@ const World = (() => {
   /* sky, fog and light for each theme and regime: risk-off, neutral, risk-on */
   const SKY = {
     modern: [['#465169', '#13182b'], ['#465169', '#13182b'], ['#465169', '#13182b']],
-    wizard: [['#35324c', '#0b0b1b'], ['#5d5488', '#15123a'], ['#4d5a92', '#0d1238']],
+    wizard: [['#35324c', '#0b0b1b'], ['#4c5688', '#10163a'], ['#4d5a92', '#0d1238']],
     spy: [['#1a2c40', '#040812'], ['#1b4358', '#050c1a'], ['#1f5a70', '#07152a']]
   };
   let storm = false, flash = 0, nextFlash = 6, env = null, envKey = '';
@@ -284,16 +284,16 @@ const World = (() => {
   function weather(n) {
     if (n !== undefined) preview = n; const s = preview == null ? last && last.state || 0 : preview, w = theme === 'wizard', y = theme === 'spy', [low, top] = SKY[theme][s + 1], u = sky.material.uniforms;
     u.low.value.set(low).convertLinearToSRGB(); u.top.value.set(top).convertLinearToSRGB(); u.magic.value = w || y ? 1 : 0; u.aurora.value = w && s > 0 ? 1 : 0; u.cloud.value = w ? [1.5, .7, .25][s + 1] : y ? [1.3, .6, .1][s + 1] : 1;
-    scene.fog.color.set(low); hemi.color.set(w ? ['#8f92c4', '#c9bff5', '#c2d6ff'][s + 1] : '#b9caf2'); hemi.groundColor.set(w ? '#8a6c78' : '#7d7488'); hemi.intensity = w ? [.4, .6, .68][s + 1] : .62;
-    moon.color.set(w ? '#e6dcff' : '#d6e1ff'); moon.intensity = w ? [.7, 1.1, 1.25][s + 1] : 1.25; heart.intensity = w ? 2.4 : 1.4;
-    if (y) { hemi.color.set('#a8dcf2'); hemi.groundColor.set('#3d4f70'); hemi.intensity = [.62, .8, .92][s + 1]; moon.color.set('#c9ecff'); moon.intensity = [.95, 1.3, 1.5][s + 1]; heart.intensity = 1.8; Spy.weather(s); }
-    snow.visible = !y; lampM.color.set(y ? '#7fe6ff' : '#ffcf86'); apron.material.color.set(y ? '#16263d' : '#7d879c');
+    scene.fog.color.set(low); hemi.color.set(w ? ['#8a97bd', '#aebfe8', '#b9d0fb'][s + 1] : '#b9caf2'); hemi.groundColor.set(w ? '#6b6676' : '#7d7488'); hemi.intensity = w ? [.4, .6, .68][s + 1] : .62;
+    moon.color.set(w ? '#dfe8ff' : '#d6e1ff'); moon.intensity = w ? [.7, 1.1, 1.25][s + 1] : 1.25; heart.intensity = w ? 2.1 : 1.4; heart.color.set(y ? '#d3ecff' : '#ffc870');
+    if (y) { hemi.color.set('#a8dcf2'); hemi.groundColor.set('#3d4f70'); hemi.intensity = [.62, .8, .92][s + 1]; moon.color.set('#c9ecff'); moon.intensity = [.95, 1.3, 1.5][s + 1]; heart.intensity = .9; Spy.weather(s); }
+    snow.visible = !y; lampM.color.set(y ? '#7fe6ff' : '#ffcf86'); 
     fall = s < 0 ? 9 : s > 0 ? 2.5 : 4; snowG.setDrawRange(0, s < 0 ? N : s > 0 ? 700 : 1800); storm = (w || y) && s < 0; World.storm = storm; reflect(theme + s); if (Wizard.peaks) Wizard.peaks.color.set(['#77778c', '#ffffff', '#e2f0ff'][s + 1]); on.weather(theme, s < 0);
   }
   function setTheme(name) {
-    theme = name; if (name === 'wizard' && !groundMaps.wizard) { groundMaps.wizard = streets(true); Wizard.build(); if (last) hooks.forEach(f => f(last)); }
-    if (name === 'spy' && !groundMaps.spy) { groundMaps.spy = streets(false, true); Spy.build(); if (last) hooks.forEach(f => f(last)); }
-    modern.visible = name === 'modern'; Spy.group.visible = name === 'spy'; if (groundMaps.wizard) Wizard.group.visible = name === 'wizard'; ground.material.map = groundMaps[name];
+    theme = name; Assets.open(name); if (name === 'wizard' && !groundMaps.wizard) { groundMaps.wizard = streets(true); grounds.wizard = Ground.make('wizard', groundMaps.wizard); Wizard.build(); if (last) hooks.forEach(f => f(last)); }
+    if (name === 'spy' && !groundMaps.spy) { groundMaps.spy = streets(false, true); grounds.spy = Ground.make('spy', groundMaps.spy); Spy.build(); if (last) hooks.forEach(f => f(last)); }
+    modern.visible = name === 'modern'; Spy.group.visible = name === 'spy'; if (groundMaps.wizard) Wizard.group.visible = name === 'wizard'; if (!grounds.modern) grounds.modern = [ground.material, apron.material]; ground.material = grounds[name].isMaterial ? grounds[name] : grounds.modern[0]; apron.material = grounds[name].isMaterial ? grounds[name] : grounds.modern[1];
     for (const k in buildings) { const b = buildings[k]; for (const s in b.skins) b.skins[s].visible = s === name; b.h = b.hs[name]; if (b.beam) { b.beam.position.y = b.h + 25; b.beam.material.opacity = name === 'wizard' ? .34 : .5; } }
     mainBeam.position.y = (name === 'wizard' ? 60 : TOP + 9) + 60; mainBeam.material.opacity = name === 'wizard' ? .16 : .26;
     renderer.shadowMap.autoUpdate = true; shadow = 0; weather(); if (last) setAlerts(last.alerts);
@@ -306,7 +306,7 @@ const World = (() => {
     const done = () => { camera.position.copy(pos); controls.target.copy(target); Object.assign(controls, opt); fly = null; };
     if (REDUCED || !ms) return done(); fly = { a: camera.position.clone(), b: pos.clone(), c: controls.target.clone(), d: target.clone(), t: 0, ms: ms / 1000, done };
   }
-  const HOME = { minDistance: 34, maxDistance: 260, maxPolarAngle: 1.45, autoRotate: !REDUCED };
+  const HOME = { minDistance: 22, maxDistance: 260, maxPolarAngle: 1.45, autoRotate: !REDUCED };
   const home = ms => { const k = Math.max(1, 1.02 / Math.max(.52, camera.aspect)); theme === 'wizard' ? go(V(30 * k, 62 * k, 146 * k), V(0, 19, 12), HOME, ms) : go(V(28 * k, 74 * k, 144 * k), V(0, 9, 14), HOME, ms); };
   controls.addEventListener('start', () => controls.autoRotate = false);
   function size() { const w = el.clientWidth, h = el.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); const k = Math.max(1, 1.02 / Math.max(.52, camera.aspect)); scene.fog.near = 140 * k; scene.fog.far = 345 * k; }
@@ -342,7 +342,7 @@ const World = (() => {
     requestAnimationFrame(loop); if (document.hidden) { clock.getDelta(); return; }
     const raw = clock.getDelta(), dt = Math.min(raw, .05);
     if (!REDUCED) { T += dt; for (let i = 0; i < N; i++) { const y = sp[i * 3 + 1] - dt * fall * (1 + i % 5 * .16); sp[i * 3 + 1] = y < 0 ? 100 : y; sp[i * 3] += dt * Math.sin(T * .5 + i) * .7; } snowG.attributes.position.needsUpdate = true; sky.material.uniforms.t.value = T; }
-    ticks[theme].forEach(f => f(T, dt));
+    People.time.value = REDUCED ? 0 : T; ticks[theme].forEach(f => f(T, dt));
     if (storm && !REDUCED) { nextFlash -= dt; if (nextFlash < 0) { flash = 1; on.thunder(); nextFlash = 9 + Math.random() * 9; } } // one soft flash at a time, seconds apart
     if (flash > 0) { flash = storm ? Math.max(0, flash - dt * 1.4) : 0; const f = Math.sin(flash * Math.PI) * .7; sky.material.uniforms.flash.value = f; hemi.intensity = (storm ? .4 : hemi.intensity) + f * .7; }
     if (fly) { fly.t = Math.min(1, fly.t + dt / fly.ms); const e = ease(fly.t); camera.position.lerpVectors(fly.a, fly.b, e); controls.target.lerpVectors(fly.c, fly.d, e); camera.lookAt(controls.target); if (fly.t === 1) { const f = fly.done; f(); } } else if (!World.drive) controls.update();
@@ -354,5 +354,5 @@ const World = (() => {
   }
   new ResizeObserver(() => { size(); on.resize(); }).observe(el); size();
   const recast = () => { renderer.shadowMap.autoUpdate = true; shadow = 0; };
-  return { wall, roof, boxGeo, cylGeo, frame, recast, drive: null, inside: false, quality, get light() { return light; }, lamps, setTheme, weather, get theme() { return theme; }, hooks, storm: false, add, polar, spot, clear, SP, RINGS, R, dot, glow, picks, ticks, tiers, ORDER, TOP, scene, camera, controls, buildings, on, paint, setAlerts, go, home, start: loop, el };
+  return { get info() { return renderer.info; }, wall, roof, boxGeo, cylGeo, frame, recast, drive: null, inside: false, quality, get light() { return light; }, lamps, setTheme, weather, get theme() { return theme; }, hooks, storm: false, add, polar, spot, clear, SP, RINGS, R, dot, glow, picks, ticks, tiers, ORDER, TOP, scene, camera, controls, buildings, on, paint, setAlerts, go, home, start: loop, el };
 })();

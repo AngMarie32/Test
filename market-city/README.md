@@ -17,6 +17,11 @@ Open `index.html` in a browser to run it on sample prices. No build step.
 | `js/wizard.js` | Wizard world: castle, buildings, owls, dragon, the study |
 | `js/spy.js` | Spy headquarters: base, radar, drones, helicopter, rain |
 | `js/office.js` | Office and what each monitor shows |
+| `js/houses.js` | Village cottages and city towers that fill each town |
+| `js/people.js` | Walking, talking, riding and seated people: poses, paths, how many of each |
+| `js/models.js` | Trees, cars, helicopter, drones, fire, roofs, placing props |
+| `js/ground.js` | Streets, pavements, cobbles and snow |
+| `js/assets.js` | Loads the picture packs in `assets/` when a theme needs them |
 | `js/sound.js` | Every sound, made in code, and the background wind and music |
 | `js/app.js` | Labels, panels, camera tour, when sounds play, live price connection |
 | `js/sources.js` | Where strategies and alerts come from, and the requests to paste into Lovable |
@@ -57,3 +62,17 @@ database connected, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Open t
 "Make this my inbox": the first visitor becomes the owner. Save the city key it shows. If it is lost,
 delete the `key` entry in the Redis database and claim the inbox again. The strategies stay.
 Never commit the key, webhook links or tokens.
+
+## Picture packs
+
+`assets/*.js` hold the photographed surfaces, people and props as text, so the page works from a file and inside
+claude.ai. A theme's packs load the first time it is chosen (about 2 MB for spy, 4 MB for wizard). If one
+cannot load, plain shapes stay in its place.
+
+Everything in them is free to use without credit (CC0). With thanks to:
+
+- [Poly Haven](https://polyhaven.com): stone, slate, cobble, snow, wood, concrete and asphalt surfaces; lamps, doors, statue, barrels, chairs and desk things
+- [MakeHuman](https://static.makehumancommunity.org) and its MPFB add-on: bodies, faces, hair, shoes and base clothing
+- MargaretToigo (MakeHuman community): the suits
+
+The walls, robes, coats, cars, aircraft, trees, owls and dragon were made for this project.

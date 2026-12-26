@@ -88,18 +88,19 @@
   addEventListener('keydown', e => { if (e.key === 'Escape') panel ? shut() : room && city(); else if (room && !panel && e.key === 'ArrowRight') step(1); else if (room && !panel && e.key === 'ArrowLeft') step(-1); });
 
   /* ---- hands-off tour: a loop of slow shots, for a second monitor ---- */
-  let tour = null, STOPS; const stops = () => [['wide'], ...(App.after.stops ? App.after.stops() : []), ...['regime', ...DISTRICTS.map(d => d.id), 'research'].flatMap(id => [['out', id], ['in', id]])];
+  let tour = null, STOPS; const stops = () => [['wide'], ...(World.theme === 'modern' ? [] : [['street']]), ...(App.after.stops ? App.after.stops() : []), ...['regime', ...DISTRICTS.map(d => d.id), 'research'].flatMap(id => [['out', id], ['in', id]])];
   function caption() {
     const [kind, id] = STOPS[tour.i]; if (kind === 'visit') { const c = App.after.caption(id); $('tourname').textContent = c[0]; $('tourname').className = c[1]; $('tourplace').textContent = c[2]; $('tourtext').textContent = c[3]; return; }
-    if (kind === 'wide') { $('tourname').textContent = state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
+    if (kind === 'wide' || kind === 'street') { $('tourname').textContent = kind === 'street' ? 'Street level' : state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
     const r = state.d[id], s = id === 'research' ? null : SIG[r ? r.sig : state.state]; $('tourname').textContent = NAMES[id] + (r ? ' ' + s.mark + ' ' + s.word : ''); $('tourname').className = s ? s.cls : 'info'; $('tourplace').textContent = placeName(id);
     $('tourtext').textContent = r ? r.value + '. ' + r.reason : id === 'regime' ? `${state.word}, score ${signed(state.score, 0)} from ${state.n} votes.` : scanned ? `${scanned.passed} of ${scanned.rules.length} rules pass.` : 'Waiting for prices.';
   }
   function shoot(step) {
     if (step || !STOPS) { const at = STOPS && STOPS[tour.i].join(); STOPS = stops(); if (at) { const i = STOPS.findIndex(s => s.join() === at); if (i >= 0) tour.i = i; } } tour.i = (tour.i + step + STOPS.length) % STOPS.length; tour.t = 0; tour.cut = false; const [kind, id] = STOPS[tour.i], cam = World.camera, wide = Math.max(1, 1.25 / Math.max(.5, cam.aspect));
-    if (room) { room = null; Office.leave(); World.paint(state); } tour.close = kind !== 'wide'; $('labels').classList.toggle('off', tour.close); caption(); tour.len = kind === 'wide' ? 16 : 10;
+    if (room) { room = null; Office.leave(); World.paint(state); } tour.close = kind !== 'wide'; $('labels').classList.toggle('off', tour.close); caption(); tour.len = kind === 'wide' ? 16 : kind === 'street' ? 14 : 10;
     const eye = V(), aim = V(), ang = (p, r, a, y) => { const b = Math.atan2(p.z, p.x) + a; return eye.set(Math.cos(b) * r, y, Math.sin(b) * r); };
     if (kind === 'wide') { const d = tour.lap++ % 2 ? -1 : 1; tour.move = u => { ang(V(0, 0, 1), 134 * wide, d * (u - .5) * 1.1, 52 * wide - u * 6); aim.set(0, 24, 0); }; }
+    else if (kind === 'street') { tour.move = u => { const a = 1.18 + u * .34; eye.set(Math.cos(a) * 20.95, 2.1 + u * .4, Math.sin(a) * 20.95); aim.set(Math.cos(a + .6) * 19.4, 3.1, Math.sin(a + .6) * 19.4); }; } // a walk along the inner ring
     else if (kind === 'visit') { const v = Village.view(id === 'hall' ? id : id.slice(2)); tour.move = u => { eye.copy(v.eye).multiplyScalar(1 + .12 * (wide - 1) - u * .04).setY(v.eye.y + 3 - u * 3).applyAxisAngle(V(0, 1, 0), .1 - u * .16); aim.copy(v.aim); }; }
     else if (kind === 'out') { const b = World.buildings[id], far = id === 'regime' ? 68 : b.pos.length() + 27; tour.move = u => { ang(id === 'regime' ? V(.4, 0, 1) : b.pos, far * (id === 'regime' ? wide : 1) + 16 * (wide - 1) - u * 5, -.34 + u * .3, b.h * .72 + 9 + 7 * (wide - 1) - u * 2); aim.copy(b.pos).multiplyScalar(.93).setY(b.h * (id === 'regime' ? .62 : .56)); }; }
     else { room = id; Office.draw(id, state, scanned); Office.enter(id, 0); if (World.buildings[id].beam) World.buildings[id].beam.visible = false; const p = cam.position.clone(), q = World.controls.target.clone(), side = V().crossVectors(q.clone().sub(p), V(0, 1, 0)).normalize(); tour.move = u => { eye.copy(p).addScaledVector(side, (u - .5) * 1.8).lerp(q, u * .1); aim.copy(q); }; }
