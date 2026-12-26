@@ -8,8 +8,10 @@ The long-term trend filter, pullback setup, stop and thresholds are our choices,
 | `ninjatrader8/KaufmanEfficiencySuite.cs` | NT8 indicator | KAMA, trend average, T / P signals, noise shading |
 | `ninjatrader8/KaufmanEfficiencyRatio.cs` | NT8 indicator | Efficiency Ratio in its own panel |
 | `ninjatrader8/KaufmanEfficiencyStrategy.cs` | NT8 strategy | Self-contained strategy |
+| `ninjatrader8/KaufmanEfficiencyStockStrategy.cs` | NT8 strategy | Stock and ETF version, sized in shares |
 | `tradingview/Kaufman_Efficiency_Indicator.pine` | Pine v6 | Indicator with ER pane and alerts |
 | `tradingview/Kaufman_Efficiency_Strategy.pine` | Pine v6 | Strategy |
+| `tradingview/Kaufman_Efficiency_Strategy_Stocks.pine` | Pine v6 | Stock and ETF version, sized in shares |
 
 ## Rules
 
@@ -21,7 +23,7 @@ The long-term trend filter, pullback setup, stop and thresholds are our choices,
 
 ## Install
 
-- **NT8:** copy the two indicators to `Documents\NinjaTrader 8\bin\Custom\Indicators` and the strategy to `...\Custom\Strategies`, then press F5 in the NinjaScript Editor.
+- **NT8:** copy the two indicators to `Documents\NinjaTrader 8\bin\Custom\Indicators` and the strategies to `...\Custom\Strategies`, then press F5 in the NinjaScript Editor.
 - **TradingView:** paste each file into the Pine Editor and add it to the chart.
 
 ## Test results
@@ -42,3 +44,17 @@ Yahoo contracts are not back-adjusted, so roll gaps are included.
 - Hourly bars (about 2 years, long only): profit factor 0.93 for all 17, 0.81 for equity indexes.
 - Without the 200-bar trend filter, daily results were about breakeven.
 - Long only was chosen after seeing the whole period, so those rows are not a clean out-of-sample test.
+
+## Stock version
+
+Same rules. Shares = the smaller of (1% of account / 3 ATR) and (25% of account / price), rounded down.
+Tick slippage is 0 because one cent distorts old split-adjusted prices. Pine charges 0.05% per side; in NT8 set a commission template.
+
+| Daily, both setups, 2016-26, 0.05% per side | Trades | Profit factor | Sharpe | Always-long Sharpe |
+|---|---|---|---|---|
+| 15 ETFs, long only | 1091 | 1.44 | 0.52 | 0.84 |
+| 39 large stocks, long only | 2511 | 1.38 | 0.79 | 1.10 |
+| 39 large stocks, short only | 1315 | 0.56 | -0.63 | 1.10 |
+
+- These rows use fixed-risk trades on dividend-adjusted Yahoo data, without the 25% cap.
+- The stock list only has companies that still trade, which flatters the results.
