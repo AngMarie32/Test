@@ -5,7 +5,7 @@ const Office = (() => {
   const put = (geo, m, x, y, z, p = M) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); p.add(k); return k; };
   const frameM = mat(0x44598f, .4), deskM = mat(0x5c6c9c, .5), black = mat(0x1a2030, .5), light = basic(0xffd76a), CEIL = 11.2;
 
-  put(new THREE.CylinderGeometry(11, 11, .5, 64), mat(0x4d62a4, .8), 0, -.25, 0);
+  const floorM = mat(0x4d62a4, .8), hairM = mat(0x2f2430); put(new THREE.CylinderGeometry(11, 11, .5, 64), floorM, 0, -.25, 0);
   for (const y of [.06, CEIL]) { const r = put(new THREE.TorusGeometry(11, y < 1 ? .09 : .16, 8, 80), y < 1 ? light : frameM, 0, y, 0); r.rotation.x = Math.PI / 2; }
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + .262; put(new THREE.CylinderGeometry(.1, .1, CEIL, 8), frameM, Math.cos(a) * 11, CEIL / 2, Math.sin(a) * 11); }
   const lamp = new THREE.PointLight(0xffe3b5, 1.1, 34, 1.3); lamp.position.set(-2, 9.6, -3); g.add(lamp);
@@ -31,7 +31,7 @@ const Office = (() => {
   const top = mat(0xd9486a), skin = mat(0xe3a06f), jean = mat(0x35456e), shoe = mat(0xf2f4f8);
   limb([0, 1.95, -.1], [0, 3, -.02], .52, top); limb([0, 3.4, 0], [0, 3.75, 0], .17, skin);
   const head = new THREE.Group(); head.position.set(0, 4.2, .04); P.add(head);
-  put(new THREE.SphereGeometry(.52, 24, 18), skin, 0, 0, 0, head); { const h = put(new THREE.SphereGeometry(.58, 24, 14, 0, 6.3, 0, 1.75), mat(0x2f2430), 0, .03, -.07, head); h.rotation.x = -.42; }
+  put(new THREE.SphereGeometry(.52, 24, 18), skin, 0, 0, 0, head); { const h = put(new THREE.SphereGeometry(.58, 24, 14, 0, 6.3, 0, 1.75), hairM, 0, .03, -.07, head); h.rotation.x = -.42; }
   put(new THREE.TorusGeometry(.62, .06, 8, 24, Math.PI), black, 0, .02, -.02, head); for (const s of [-1, 1]) { const e = put(new THREE.CylinderGeometry(.21, .21, .16, 16), black, s * .6, -.04, 0, head); e.rotation.z = 1.571; }
   const hands = []; for (const s of [-1, 1]) {
     limb([s * .3, 1.75, .1], [s * .38, 1.75, 1.35], .27, jean); limb([s * .38, 1.7, 1.35], [s * .38, .45, 1.2], .2, jean); { const f = put(new THREE.BoxGeometry(.36, .26, .8), shoe, s * .38, .14, 1.4, P); f.name = 'shoe'; }
@@ -49,10 +49,10 @@ const Office = (() => {
     S.forEach((s, i) => { const [x, y] = pos[i], side = Math.abs(x) > 4; s.k.position.set(x, tall && i === 3 ? 3.75 : y + (tall ? .45 : 0), side ? 3 : 3.45); s.k.rotation.y = side ? Math.sign(x) * .3 : 0; });
     P.position.x = K.position.x = tall ? 2.3 : 4.9; if (study) study.place(P.position.x, tall); return tall;
   }
-  const LOOK = { modern: { bg: '#10172a', bar: '#25335a', face: '"Barlow Semi Condensed","Arial Narrow",sans-serif', head: '"Barlow Semi Condensed","Arial Narrow",sans-serif' }, wizard: { bg: '#1c1230', bar: '#4a2a5e', face: '"Quattrocento Sans",sans-serif', head: 'Cinzel,Georgia,serif' } };
+  const LOOK = { modern: { bg: '#10172a', bar: '#25335a', face: '"Barlow Semi Condensed","Arial Narrow",sans-serif', head: '"Barlow Semi Condensed","Arial Narrow",sans-serif' }, wizard: { bg: '#1c1230', bar: '#4a2a5e', face: '"Quattrocento Sans",sans-serif', head: 'Cinzel,Georgia,serif' }, spy: { bg: '#060d1a', bar: '#0d2c42', face: 'Inter,"Segoe UI",sans-serif', head: '"JetBrains Mono",monospace' } };
   let look = LOOK.modern, study = null;
   const font = (px, w = 500) => `${w} ${px}px ${look.face}`;
-  function screen(i, title, draw) { const { c, t } = S[i]; c.fillStyle = look.bg; c.fillRect(0, 0, W, H); c.fillStyle = look.bar; c.fillRect(0, 0, W, 74); c.fillStyle = look === LOOK.wizard ? '#ffdf9a' : '#e8eefc'; c.font = `600 36px ${look.head}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(title, 36, 50); draw(c); t.needsUpdate = true; }
+  function screen(i, title, draw) { const { c, t } = S[i]; c.fillStyle = look.bg; c.fillRect(0, 0, W, H); c.fillStyle = look.bar; c.fillRect(0, 0, W, 74); c.fillStyle = look === LOOK.wizard ? '#ffdf9a' : look === LOOK.spy ? '#5fe8fb' : '#e8eefc'; c.font = `600 36px ${look.head}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(title, 36, 50); draw(c); t.needsUpdate = true; }
   const text = (c, s, x, y, px, col = '#f3f6fc', w = 500, al = 'left', max) => { c.font = font(px, w); c.fillStyle = col; c.textAlign = al; c.fillText(s, x, y, max); };
   function wrap(c, s, x, y, px, col, max) { c.font = font(px); c.fillStyle = col; c.textAlign = 'left'; let l = ''; for (const w of s.split(' ')) { if (c.measureText(l + w).width > max) { c.fillText(l, x, y); y += px * 1.25; l = ''; } l += w + ' '; } c.fillText(l, x, y); return y + px * 1.25; }
   function candles(c, bars) { const b = bars.slice(-28), lo = Math.min(...b.map(x => x.l)), hi = Math.max(...b.map(x => x.h)), Y = v => 520 - (v - lo) / (hi - lo) * 400, w = 850 / b.length;
@@ -98,11 +98,21 @@ const Office = (() => {
     World.go(g.localToWorld(p), g.localToWorld(t), { minDistance: 6, maxDistance: 24, maxPolarAngle: 1.62, autoRotate: false }, ms);
   }
   function leave() { g.visible = World.inside = false; for (const k in World.buildings) World.buildings[k].root.visible = true; }
-  function setTheme(name) {
-    look = LOOK[name]; if (name === 'wizard' && !study) study = Wizard.study(g, S, light);
-    M.visible = name === 'modern'; if (study) study.show(name === 'wizard'); S.forEach(s => s.back.material = name === 'wizard' ? study.gold : black);
-    lamp.color.set(name === 'wizard' ? '#ffc98a' : '#ffe3b5'); cool.color.set(name === 'wizard' ? '#c49bff' : '#8fb4ff');
+  /* spy office: a field agent in a hat, a turning globe and an open case of gadgets */
+  let den = null; const plain = [floorM, frameM, deskM, top, jean, shoe].map(m => [m, m.color.getHex()]);
+  function buildDen() {
+    den = new THREE.Group(); M.add(den); const hat = new THREE.Group(); hat.position.set(0, .3, -.03); hat.rotation.x = -.08; head.add(hat); const felt = mat(0x1c2940, .85), cy = basic('#22dbf9');
+    put(new THREE.CylinderGeometry(1, 1, .06, 32), felt, 0, .06, 0, hat).scale.z = .9; put(new THREE.CylinderGeometry(.46, .58, .56, 24), felt, 0, .36, 0, hat); put(new THREE.CylinderGeometry(.585, .595, .12, 24), cy, 0, .15, 0, hat);
+    const stand = put(new THREE.CylinderGeometry(.5, .9, 2.2, 20), frameM, -7.7, 1.1, 1.2, den); stand.name = 'stand'; const globe = new THREE.Group(); globe.position.set(-7.7, 4, 1.2); den.add(globe); put(new THREE.IcosahedronGeometry(1.5, 2), new THREE.MeshBasicMaterial({ color: '#22dbf9', wireframe: true, transparent: true, opacity: .65, toneMapped: false }), 0, 0, 0, globe); put(new THREE.SphereGeometry(1.25, 24, 16), new THREE.MeshStandardMaterial({ color: '#0d2438', emissive: '#0f6d86', emissiveIntensity: .7 }), 0, 0, 0, globe); const ring = put(new THREE.TorusGeometry(1.9, .05, 8, 48), basic('#ffb020'), -7.7, 4, 1.2, den); ring.rotation.x = 1.3;
+    const c = join([[new THREE.BoxGeometry(2, .4, 1.2).translate(0, .2, 0), '#38485f'], [new THREE.BoxGeometry(1.84, .06, 1.04).translate(0, .4, 0), '#0c1626'], [new THREE.BoxGeometry(2, 1.2, .14).rotateX(.25).translate(0, .95, .72), '#38485f'], ...[-.6, -.1, .4].map((x, i) => [new THREE.CylinderGeometry(.14, .14, .3, 14).translate(x, .5, -.2), ['#ffb020', '#22dbf9', '#ff4655'][i]]), [new THREE.BoxGeometry(1.1, .12, .24).translate(-.1, .47, .22), '#c3d2e8']]); put(c, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .3 }), -2.7, 2.24, 1.5, den);
+    den.hat = hat; den.tick = t => { globe.rotation.y = t * .5; };
   }
-  const tick = t => { if (!g.visible) return; if (study && !M.visible) return study.tick(t); hands.forEach((h, i) => h.position.y = Math.abs(Math.sin(t * 9 + i * 1.7)) * .05); head.rotation.y = Math.sin(t * .6) * .22; };
+  function setTheme(name) {
+    const spy = name === 'spy'; if (spy && !den) buildDen(); if (den) den.visible = den.hat.visible = spy; const suit = ['#122036', '#2f6f88', '#33475f', '#1b2536', '#18212f', '#0b0f17']; plain.forEach(([m, c], i) => spy ? m.color.set(suit[i]) : m.color.setHex(c)); light.color.set(spy ? '#22dbf9' : 0xffd76a); hairM.visible = !spy;
+    look = LOOK[name]; if (name === 'wizard' && !study) study = Wizard.study(g, S, light);
+    M.visible = name !== 'wizard'; if (study) study.show(name === 'wizard'); S.forEach(s => s.back.material = name === 'wizard' ? study.gold : black);
+    lamp.color.set(name === 'wizard' ? '#ffc98a' : '#ffe3b5'); cool.color.set(name === 'wizard' ? '#c49bff' : spy ? '#22dbf9' : '#8fb4ff'); if (spy) lamp.color.set('#cdefff');
+  }
+  const tick = t => { if (!g.visible) return; if (study && !M.visible) return study.tick(t); if (den && den.visible) den.tick(t); hands.forEach((h, i) => h.position.y = Math.abs(Math.sin(t * 9 + i * 1.7)) * .05); head.rotation.y = Math.sin(t * .6) * .22; };
   return { enter, leave, draw, tick, setTheme };
 })();

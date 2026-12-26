@@ -56,8 +56,8 @@
   }
 
   /* ---- themes: to add one, give World and Office a skin with the same name ---- */
-  const THEMES = { wizard: ['Wizard world', 'A castle, owl post, broom riders and a sleeping dragon'], modern: ['Modern city', 'Glass towers, traffic and paper darts'] };
-  const PLACES = { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', research: 'The Library' };
+  const THEMES = { wizard: ['Wizard world', 'A castle, owl post, broom riders and a sleeping dragon'], spy: ['Spy headquarters', 'Free Agent Trader colours, with a radar tower, drones and black cars'], modern: ['Modern city', 'Glass towers, traffic and paper darts'] };
+  const PLACES = { wizard: { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', research: 'The Library' }, spy: { regime: 'Headquarters', equities: 'The Field Office', fixed: 'The Vault', macro: 'The Satellite Station', currencies: 'The Casino', energy: 'The Reactor', global: 'The Airfield', spreads: 'The Embassy', options: 'The Gadget Lab', research: 'The Listening Post' } }, placeName = id => (PLACES[theme] || {})[id] || '';
   const SKIES = [['auto', 'Follow the market'], ['1', 'Risk-on'], ['0', 'Neutral'], ['-1', 'Risk-off']]; let sky = 'auto', theme = 'wizard', quality = 'auto';
   try { const q = localStorage.getItem('market-city-quality'); if (['auto', 'high', 'light'].includes(q)) quality = q; } catch (e) { }
   try { const t = localStorage.getItem('market-city-theme'); if (THEMES[t]) theme = t; } catch (e) { }
@@ -70,7 +70,7 @@
   /* ---- offices ---- */
   function card() {
     const r = state.d[room], s = room === 'research' ? null : SIG[r ? r.sig : state.state];
-    $('roomname').textContent = NAMES[room]; $('roomplace').textContent = theme === 'wizard' ? PLACES[room] : ''; $('roomsig').textContent = s ? (room === 'regime' ? 'Score ' + signed(state.score, 0) : s.mark + ' ' + s.word) : scanned ? scanned.passed + ' pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
+    $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = s ? (room === 'regime' ? 'Score ' + signed(state.score, 0) : s.mark + ' ' + s.word) : scanned ? scanned.passed + ' pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
     $('roomval').textContent = r ? r.value : room === 'regime' ? state.word : scanned ? 'Top rule: ' + scanned.rules[0].name : 'Waiting for prices';
     $('roomrule').textContent = r ? r.reason : room === 'regime' ? `Adds the votes of ${state.n} districts. +3 or more is risk-on, −3 or less is risk-off.` : 'Scans simple long-only rules on daily SPY.';
   }
@@ -92,7 +92,7 @@
   function caption() {
     const [kind, id] = STOPS[tour.i]; if (kind === 'visit') { const c = App.after.caption(id); $('tourname').textContent = c[0]; $('tourname').className = c[1]; $('tourplace').textContent = c[2]; $('tourtext').textContent = c[3]; return; }
     if (kind === 'wide') { $('tourname').textContent = state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
-    const r = state.d[id], s = id === 'research' ? null : SIG[r ? r.sig : state.state]; $('tourname').textContent = NAMES[id] + (r ? ' ' + s.mark + ' ' + s.word : ''); $('tourname').className = s ? s.cls : 'info'; $('tourplace').textContent = theme === 'wizard' ? PLACES[id] : '';
+    const r = state.d[id], s = id === 'research' ? null : SIG[r ? r.sig : state.state]; $('tourname').textContent = NAMES[id] + (r ? ' ' + s.mark + ' ' + s.word : ''); $('tourname').className = s ? s.cls : 'info'; $('tourplace').textContent = placeName(id);
     $('tourtext').textContent = r ? r.value + '. ' + r.reason : id === 'regime' ? `${state.word}, score ${signed(state.score, 0)} from ${state.n} votes.` : scanned ? `${scanned.passed} of ${scanned.rules.length} rules pass.` : 'Waiting for prices.';
   }
   function shoot(step) {
@@ -134,7 +134,7 @@
       <div class="row" role="group" aria-label="Picture">${[['auto', 'Automatic'], ['high', 'Full'], ['light', 'Light']].map(([k, n]) => `<button type="button" data-q="${k}" aria-pressed="${k === quality}">${n}</button>`).join('')}</div>
       <h3>Sky</h3><p>The weather follows the regime. Pick another to see how it looks. This changes the view only, never the votes.</p>
       <div class="row" role="group" aria-label="Sky">${SKIES.map(([k, n]) => `<button type="button" data-sky="${k}" aria-pressed="${k === sky}">${n}</button>`).join('')}</div>
-      <p class="soft">${theme === 'wizard' ? 'Risk-on brings the northern lights, neutral brings snow, and risk-off wakes the dragon.' : 'Snow gets heavier as the market turns risk-off.'}</p>`],
+      <p class="soft">${theme === 'wizard' ? 'Risk-on brings the northern lights, neutral brings snow, and risk-off wakes the dragon.' : theme === 'spy' ? 'Risk-on clears the night sky, neutral brings cloud, and risk-off brings a rainstorm.' : 'Snow gets heavier as the market turns risk-off.'}</p>`],
     sound: ['Sound', () => { const s = Sound.set; return `<div class="row"><button type="button" class="${s.on ? '' : 'main'}" id="sndon" aria-pressed="${s.on}">${s.on ? 'Turn sound off' : 'Turn sound on'}</button></div>
       <label class="slide" for="sndvol">Volume <input id="sndvol" type="range" min="0" max="1" step="0.05" value="${s.vol}"></label>
       <label class="check" for="sndmusic"><input id="sndmusic" type="checkbox" ${s.music ? 'checked' : ''}> Soft music notes</label>

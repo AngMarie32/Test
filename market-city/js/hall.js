@@ -69,9 +69,10 @@
   function village() {
     Village.sync(defs.map(shape)); for (let i = extra.length - 1; i > 0; i--) if (!Village.houses.has(extra[i].id.slice(2))) { extra[i].b.remove(); extra.splice(i, 1); }
     for (const d of defs) { const k = Village.houses.get(d.id); if (!k) continue; const l = extra.find(x => x.id === 's:' + d.id) || tag('s:' + d.id, 92), p = books.get(d.id).pos; l.v.set(k.lot.x, k.h + 5.4, k.lot.z); l.b.style.setProperty('--c', p > 0 ? SIG[1].hex : p < 0 ? SIG[-1].hex : '#cbb9ea'); l.b.querySelector('i').textContent = p > 0 ? '▲' : p < 0 ? '▼' : '●'; l.b.querySelector('span').textContent = d.name; l.b.querySelector('small').textContent = 'Today ' + usd(numbers.get(d.id).today); }
-    const t = totals(); hallTag.v.copy(Village.HALL).setY(Village.hallTop); hallTag.b.style.setProperty('--c', '#ffd36b'); hallTag.b.querySelector('i').textContent = '★'; hallTag.b.querySelector('span').textContent = 'Great Hall'; hallTag.b.querySelector('small').textContent = `${defs.length} ${defs.length === 1 ? 'strategy' : 'strategies'}${sample ? ', sample' : openAlerts().length ? `, ${openAlerts().length} open alert${openAlerts().length > 1 ? 's' : ''}` : ''}`; App.measure(); return t;
+    const t = totals(); hallTag.v.copy(Village.HALL).setY(Village.hallTop); hallTag.b.style.setProperty('--c', '#ffd36b'); hallTag.b.querySelector('i').textContent = '★'; hallTag.b.querySelector('span').textContent = hallName(); hallTag.b.querySelector('small').textContent = `${defs.length} ${defs.length === 1 ? 'strategy' : 'strategies'}${sample ? ', sample' : openAlerts().length ? `, ${openAlerts().length} open alert${openAlerts().length > 1 ? 's' : ''}` : ''}`; App.measure(); return t;
   }
   const openAlerts = () => alerts.filter(a => a.status !== 'closed');
+  const hallName = () => World.theme === 'spy' ? 'War Room' : 'Great Hall';
   const totals = () => { const all = defs.flatMap(d => books.get(d.id).trades).sort((a, b) => a.at - b.at); return { all, s: tradeStats(all), today: defs.reduce((a, d) => a + numbers.get(d.id).today, 0), open: defs.filter(d => books.get(d.id).pos).length }; };
 
   /* ---- Great Hall ---- */
@@ -172,9 +173,9 @@
 
   /* ---- hooks for the city ---- */
   Object.assign(after, {
-    visit, leave, paint: draw, theme: () => { Village.theme(); village(); },
+    visit, leave, paint: draw, theme: () => { Village.theme(); village(); $('openhall').textContent = $('halltitle').textContent = hallName(); },
     stops: () => [['visit', 'hall'], ...[...defs].filter(d => Village.houses.has(d.id)).sort((a, b) => (books.get(b.id).last || 0) - (books.get(a.id).last || 0)).slice(0, 6).map(d => ['visit', 's:' + d.id])],
-    caption(id) { if (id === 'hall') { const t = totals(); return ['Great Hall', 'info', sample ? 'Sample strategies' : '', `${t.open} of ${defs.length} in a trade. Today ${usd(t.today)}, net ${usd(t.s.net || 0)}.`]; } const d = defs.find(x => x.id === id.slice(2)); if (!d) return ['Strategy removed', 'none', '', '']; const b = books.get(d.id), n = numbers.get(d.id), [p, c] = side(b.pos); return [d.name, c, [b.market, d.platform].filter(Boolean).join(' · ') + (sample ? ' · Sample' : ''), `${p}. Today ${usd(n.today)}, net ${usd(n.net || 0)} over ${n.n || 0} trades.`]; }
+    caption(id) { if (id === 'hall') { const t = totals(); return [hallName(), 'info', sample ? 'Sample strategies' : '', `${t.open} of ${defs.length} in a trade. Today ${usd(t.today)}, net ${usd(t.s.net || 0)}.`]; } const d = defs.find(x => x.id === id.slice(2)); if (!d) return ['Strategy removed', 'none', '', '']; const b = books.get(d.id), n = numbers.get(d.id), [p, c] = side(b.pos); return [d.name, c, [b.market, d.platform].filter(Boolean).join(' · ') + (sample ? ' · Sample' : ''), `${p}. Today ${usd(n.today)}, net ${usd(n.net || 0)} over ${n.n || 0} trades.`]; }
   });
-  samples(); connect();
+  after.theme(); samples(); connect();
 }

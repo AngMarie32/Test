@@ -130,3 +130,20 @@ svg text{font-size:14px;fill:var(--soft)}
 @media(max-width:700px){.hallhead,#hallbody{padding-left:16px;padding-right:16px}.hallhead h2{font-size:28px}.hallgrid{grid-template-columns:minmax(0,1fr);gap:26px}.hallgrid .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hallgrid .stats dd{font-size:25px}.feed li{grid-template-columns:minmax(0,1fr) auto}.feed li span:nth-child(2):not(:last-child){grid-row:2;grid-column:1/-1}}
 .source{border:1px solid var(--line);border-radius:12px;padding:0 16px;margin-top:10px}.source[open]{padding-bottom:16px}.source>*+*{margin-top:12px}
 .source summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-size:18px}
+
+/* spy headquarters: colours and type from Free Agent Trader */
+[data-world=spy]{--glass:rgba(6,13,26,.92);--line:rgba(34,219,249,.36);--ink:#e2f9fd;--soft:#b3cbdd;--info:#22dbf9;background:#07101f;font-family:Inter,"Segoe UI",sans-serif;font-size:15px}
+[data-world=spy] :is(h1,h2,h3,nav button,#labels b,.stats dd){font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:-.02em}
+[data-world=spy] h1{text-shadow:0 0 22px rgba(34,219,249,.55),0 1px 10px #03060c}
+[data-world=spy] :is(h2,h3){color:#5fe8fb}
+[data-world=spy] button{border-radius:5px}
+[data-world=spy] button:hover{background:#0f3247}
+[data-world=spy] :is(button.main,nav button[aria-pressed=true]){background:#22dbf9;color:#04101d;border-color:#22dbf9}
+[data-world=spy] nav button{font-size:14px;padding:0 14px}
+[data-world=spy] #labels button{border:1px solid var(--line);border-radius:3px}
+[data-world=spy] #labels b{font-size:14px}
+[data-world=spy] #labels button:hover,[data-world=spy] #labels button.hot{background:#0d2c42}
+[data-world=spy] #panel{background:#060d1a}
+[data-world=spy] .drop.over{background:#0d2c42}
+[data-world=spy] #hall{background:rgba(5,11,22,.94)}
+[data-world=spy] .stats dd{font-size:22px}
