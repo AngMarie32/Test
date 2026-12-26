@@ -2,7 +2,7 @@
    so another site can join by offering that one tool and being listed here and in the page's declaration. */
 const SOURCES = [
   { id: 'tp', server: 'Trade Pulse', gives: 'Your NinjaTrader and TradingView strategies', address: 'https://freeagenttradertradepulse.lovable.app/mcp' },
-  { id: 'fa', server: 'Free Agent Trader', gives: 'The alerts you publish', address: 'https://freeagenttrader.com/mcp' },
+  { id: 'fa', server: 'Free Agent Trader', gives: 'The alerts you publish', address: 'https://cdaypprhgryzhonfmcss.supabase.co/functions/v1/mcp' },
   { id: 'in', server: 'Market City', gives: 'Extra webhooks you add here', inbox: true }
 ];
 const word = (v, n = 80) => v == null ? '' : String(v).slice(0, n), figure = v => { if (v == null || v === '') return undefined; const n = Number(v); return Number.isFinite(n) ? n : undefined; };
