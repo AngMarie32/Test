@@ -13,7 +13,7 @@
   const labels = NAV.map(id => {
     const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b><i></i><span></span></b><small></small><em></em>';
     b.querySelector('span').textContent = NAMES[id]; b.onclick = () => open(id); $('labels').append(b);
-    const k = World.buildings[id], up = id === 'regime' ? 7 : id === 'research' ? 7 : id === 'global' ? 6 : 5; return { id, b, v: V(k.pos.x, k.h + up, k.pos.z), w: 0, h: 0 };
+    const k = World.buildings[id]; return { id, b, v: V(k.pos.x, k.tops.modern, k.pos.z), w: 0, h: 0 };
   });
   const measure = () => labels.forEach(l => { l.w = l.b.offsetWidth; l.h = l.b.offsetHeight; });
   const p = V();
@@ -24,7 +24,8 @@
       l.b.style.visibility = l.off ? 'hidden' : ''; if (l.off) continue;
       l.x = Math.max(6, Math.min(W - l.w - 6, l.x)); if (l.x < head.right && l.y < head.bottom + 6) l.y = head.bottom + 6;
       for (let n = 0; n < 12; n++) { const o = done.find(d => l.x < d.x + d.w + 4 && d.x < l.x + l.w + 4 && l.y < d.y + d.h + 4 && d.y < l.y + l.h + 4); if (!o) break; l.y = o.y - l.h - 5; }
-      done.push(l); l.b.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`; l.b.style.zIndex = Math.round((1 - l.z) * 5000);
+      if (l.x < head.right && l.y < head.bottom + 6) l.x = head.right + 8; // never over the title
+      l.y = Math.max(4, l.y); done.push(l); l.b.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`; l.b.style.zIndex = Math.round((1 - l.z) * 5000);
     }
   }
   World.on.frame = t => { if (!room) place(); Office.tick(t); };
@@ -47,10 +48,21 @@
     if (room) { Office.draw(room, state, scanned); card(); if (World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel) show(panel);
   }
 
+  /* ---- themes: to add one, give World and Office a skin with the same name ---- */
+  const THEMES = { wizard: ['Wizard world', 'A castle, owl post, broom riders and a sleeping dragon'], modern: ['Modern city', 'Glass towers, traffic and paper darts'] };
+  const PLACES = { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', research: 'The Library' };
+  const SKIES = [['auto', 'Follow the market'], ['1', 'Risk-on'], ['0', 'Neutral'], ['-1', 'Risk-off']]; let sky = 'auto', theme = 'wizard';
+  try { const t = localStorage.getItem('market-city-theme'); if (THEMES[t]) theme = t; } catch (e) { }
+  function setTheme(name) {
+    theme = name; document.body.dataset.world = name; try { localStorage.setItem('market-city-theme', name); } catch (e) { }
+    World.setTheme(name); Office.setTheme(name); labels.forEach(l => l.v.y = World.buildings[l.id].tops[name]); measure();
+    if (room) { Office.draw(room, state, scanned); Office.enter(room, 0); card(); }
+  }
+
   /* ---- offices ---- */
   function card() {
     const r = state.d[room], s = room === 'research' ? null : SIG[r ? r.sig : state.state];
-    $('roomname').textContent = NAMES[room]; $('roomsig').textContent = s ? (room === 'regime' ? 'Score ' + signed(state.score, 0) : s.mark + ' ' + s.word) : scanned ? scanned.passed + ' pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
+    $('roomname').textContent = NAMES[room]; $('roomplace').textContent = theme === 'wizard' ? PLACES[room] : ''; $('roomsig').textContent = s ? (room === 'regime' ? 'Score ' + signed(state.score, 0) : s.mark + ' ' + s.word) : scanned ? scanned.passed + ' pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
     $('roomval').textContent = r ? r.value : room === 'regime' ? state.word : scanned ? 'Top rule: ' + scanned.rules[0].name : 'Waiting for prices';
     $('roomrule').textContent = r ? r.reason : room === 'regime' ? `Adds the votes of ${state.n} districts. +3 or more is risk-on, −3 or less is risk-off.` : 'Scans simple long-only rules on daily SPY.';
   }
@@ -80,6 +92,10 @@
     <p class="soft">NinjaTrader 8: right-click the Trades grid in Trade Performance, then export to CSV. TradingView: export the List of trades from the Strategy Tester. The file stays in this browser.</p>
     <div class="row"><button type="button" class="main" id="load">Load a CSV</button>${trades.from === 'sample' ? '' : '<button type="button" id="clear">Remove my trades</button>'}</div>${tradeError ? `<p class="down" role="alert">${esc(tradeError)}</p>` : ''}</div>`;
   const views = {
+    themes: ['Themes', () => `<div class="themes" role="group" aria-label="Theme">${Object.entries(THEMES).map(([k, [a, b]]) => `<button type="button" data-theme-id="${k}" aria-pressed="${k === theme}"><b>${a}</b><span>${b}</span></button>`).join('')}</div>
+      <h3>Sky</h3><p>The weather follows the regime. Pick another to see how it looks. This changes the view only, never the votes.</p>
+      <div class="row" role="group" aria-label="Sky">${SKIES.map(([k, n]) => `<button type="button" data-sky="${k}" aria-pressed="${k === sky}">${n}</button>`).join('')}</div>
+      <p class="soft">${theme === 'wizard' ? 'Risk-on brings the northern lights, neutral brings snow, and risk-off wakes the dragon.' : 'Snow gets heavier as the market turns risk-off.'}</p>`],
     backtests: ['Backtests', () => !scanned ? '<p>SPY history has not loaded yet, so there is nothing to test.</p>' : (() => {
       const s = scanned, r = s.rules[0];
       return `<p>${s.passed} of ${s.rules.length} rules made at least 1.2 times what they lost in both halves of the test${state.store.sample ? ', on sample prices' : ''}.</p>
@@ -105,6 +121,8 @@
     const d = $('drop'); if (d) { $('load').onclick = () => $('csv').click(); const c = $('clear'); if (c) c.onclick = () => { trades = sampleTrades(); tradeError = ''; try { localStorage.removeItem(KEY); } catch (e) { } show(panel); };
       d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over'); d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); take(e.dataTransfer.files[0]); }; }
     const k = $('connect'); if (k) k.onclick = connect;
+    const keep = (sel, f) => body.querySelectorAll(sel).forEach((b, i) => b.onclick = () => { f(b); show(panel); body.querySelectorAll(sel)[i].focus(); });
+    keep('[data-theme-id]', b => { const was = theme; setTheme(b.dataset.themeId); if (!room && was !== theme) World.home(900); }); keep('[data-sky]', b => { sky = b.dataset.sky; World.weather(sky === 'auto' ? null : +sky); });
   }
   function shut() { panel = null; $('panel').hidden = true; document.querySelectorAll('[data-panel]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
   document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => panel === b.dataset.panel ? shut() : show(b.dataset.panel));
@@ -142,8 +160,8 @@
     watch('VIX', 'get_index_quotes', { symbols: ['VIX'] }, d => { const q = (d.quotes || [])[0]; live.store.vix = q ? num(q.value) : null; }, 60000);
   }
 
-  refresh(sampleStore()); World.home(0);
+  setTheme(theme); refresh(sampleStore()); World.home(0);
   if (NAV.includes(location.hash.slice(1))) route(); else if (!REDUCED) { World.camera.position.set(70, 95, 190); World.home(2600); }
   World.start(); connect();
-  if (document.fonts) document.fonts.load('600 38px "Barlow Semi Condensed"').then(() => { measure(); World.setAlerts(state.alerts); if (room) Office.draw(room, state, scanned); }).catch(() => { });
+  if (document.fonts) Promise.all(['600 38px "Barlow Semi Condensed"', '400 38px "Quattrocento Sans"', '600 38px Cinzel'].map(f => document.fonts.load(f))).then(() => { measure(); World.setAlerts(state.alerts); if (room) Office.draw(room, state, scanned); }).catch(() => { });
 }

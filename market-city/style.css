@@ -69,3 +69,23 @@ svg text{font-size:14px;fill:var(--soft)}
   .inroom h1,.inroom #verdict{display:none}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* themes panel */
+.themes{display:grid;gap:10px}
+.themes button{text-align:left;border-radius:14px;padding:14px 16px}
+.themes b{display:block;font-size:20px}.themes span{color:var(--soft)}
+[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+#room small{font-size:17px;font-weight:500;color:var(--soft)}
+
+/* wizard world */
+[data-world=wizard]{--glass:rgba(36,20,50,.92);--line:rgba(236,190,100,.45);--ink:#fff5df;--soft:#d9c7de;background:#2d2648;font-family:"Quattrocento Sans","Gill Sans",sans-serif}
+[data-world=wizard] :is(h1,h2,h3){font-family:Cinzel,Georgia,serif;font-weight:600}
+[data-world=wizard] h1{color:#ffe2a0}
+[data-world=wizard] button{border-radius:10px}
+[data-world=wizard] button:hover{background:#51306a}
+[data-world=wizard] :is(button.main,nav button[aria-pressed=true]){background:#f3dfb0;color:#2e1840;border-color:#f3dfb0}
+[data-world=wizard] #labels button{border:1px solid var(--line);border-radius:8px}
+[data-world=wizard] #labels button:hover,[data-world=wizard] #labels button.hot{background:#4a2a62}
+[data-world=wizard] #panel{background:#23142f}
+[data-world=wizard] .drop.over{background:#3d2452}
+#room #roomplace{display:block;line-height:1.3}#roomsig{white-space:nowrap}

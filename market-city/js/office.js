@@ -1,8 +1,8 @@
 /* One glass office that moves to whichever building is open. */
 const Office = (() => {
-  const g = new THREE.Group(); g.visible = false; World.scene.add(g);
+  const g = new THREE.Group(), M = new THREE.Group(); g.visible = false; g.add(M); World.scene.add(g);
   const mat = (c, r = .7) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), basic = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
-  const put = (geo, m, x, y, z, p = g) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); p.add(k); return k; };
+  const put = (geo, m, x, y, z, p = M) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); p.add(k); return k; };
   const frameM = mat(0x44598f, .4), deskM = mat(0x5c6c9c, .5), black = mat(0x1a2030, .5), light = basic(0xffd76a), CEIL = 11.2;
 
   put(new THREE.CylinderGeometry(11, 11, .5, 64), mat(0x4d62a4, .8), 0, -.25, 0);
@@ -14,12 +14,12 @@ const Office = (() => {
   /* desk */
   put(new THREE.BoxGeometry(13.4, .28, 3.6), deskM, 0, 2.1, 2.4); put(new THREE.BoxGeometry(13.4, .07, .07), light, 0, 1.95, .6);
   for (const x of [-6.2, 6.2]) put(new THREE.BoxGeometry(.3, 2, 3), deskM, x, 1, 2.5);
-  const K = new THREE.Group(); g.add(K); put(new THREE.BoxGeometry(2.7, .1, .85), black, 0, 2.3, 1, K);
+  const K = new THREE.Group(); M.add(K); put(new THREE.BoxGeometry(2.7, .1, .85), black, 0, 2.3, 1, K);
   for (let r = 0; r < 3; r++) put(new THREE.BoxGeometry(2.5, .05, .16), mat(0x8b9abb), 0, 2.37, .75 + r * .25, K);
   put(new THREE.CylinderGeometry(.3, .25, .7, 20), mat(0xf2efe8), -.6, 2.6, 1.3); { const h = put(new THREE.TorusGeometry(.2, .05, 8, 16), mat(0xf2efe8), -.95, 2.6, 1.3); h.name = 'mug'; }
 
   /* chair and trader */
-  const P = new THREE.Group(); P.position.set(3, 0, -1.1); P.scale.setScalar(.92); g.add(P);
+  const P = new THREE.Group(); P.position.set(3, 0, -1.1); P.scale.setScalar(.92); M.add(P);
   put(new THREE.CylinderGeometry(.95, .9, .26, 24), black, 0, 1.45, 0, P); put(new THREE.CylinderGeometry(.1, .1, 1.2, 8), frameM, 0, .8, 0, P);
   for (let i = 0; i < 5; i++) { const l = put(new THREE.BoxGeometry(1.2, .1, .15), frameM, Math.cos(i * 1.257) * .55, .16, Math.sin(i * 1.257) * .55, P); l.rotation.y = -i * 1.257; }
   { const b = put(new THREE.CapsuleGeometry(.72, .9, 6, 16), black, 0, 2.75, -.82, P); b.scale.z = .22; }
@@ -37,16 +37,18 @@ const Office = (() => {
   /* monitors: canvases drawn from the market state */
   const W = 1024, H = 576, S = [0, 1, 2, 3, 4].map(() => {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
-    const k = new THREE.Group(); g.add(k); put(new THREE.BoxGeometry(4.5, 2.6, .12), black, 0, 0, .08, k); const s = put(new THREE.PlaneGeometry(4.36, 2.45), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), 0, 0, 0, k); s.rotation.y = Math.PI; return { c: c.getContext('2d'), t, k };
+    const k = new THREE.Group(); g.add(k); const back = put(new THREE.BoxGeometry(4.5, 2.6, .12), black, 0, 0, .08, k); const s = put(new THREE.PlaneGeometry(4.36, 2.45), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), 0, 0, 0, k); s.rotation.y = Math.PI; return { c: c.getContext('2d'), t, k, back };
   });
   put(new THREE.CylinderGeometry(.12, .12, 5, 8), frameM, 0, 4.6, 3.75);
   function layout() { // x is mirrored: +x is on the viewer's left
     const tall = World.camera.aspect < .85, pos = tall ? [[0, 8.6], [0, 5.95], [4.6, 5.95], [0, 3.3], [-4.6, 5.95]] : [[2.3, 6.45], [-2.3, 6.45], [4.5, 3.8], [0, 3.8], [-4.5, 3.8]];
     S.forEach((s, i) => { const [x, y] = pos[i], side = Math.abs(x) > 4; s.k.position.set(x, tall && i === 3 ? 3.75 : y + (tall ? .45 : 0), side ? 3 : 3.45); s.k.rotation.y = side ? Math.sign(x) * .3 : 0; });
-    P.position.x = K.position.x = tall ? 2.3 : 4.9; return tall;
+    P.position.x = K.position.x = tall ? 2.3 : 4.9; if (study) study.place(P.position.x, tall); return tall;
   }
-  const font = (px, w = 500) => `${w} ${px}px "Barlow Semi Condensed","Arial Narrow",sans-serif`;
-  function screen(i, title, draw) { const { c, t } = S[i]; c.fillStyle = '#10172a'; c.fillRect(0, 0, W, H); c.fillStyle = '#25335a'; c.fillRect(0, 0, W, 74); c.fillStyle = '#e8eefc'; c.font = font(38, 600); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(title, 36, 50); draw(c); t.needsUpdate = true; }
+  const LOOK = { modern: { bg: '#10172a', bar: '#25335a', face: '"Barlow Semi Condensed","Arial Narrow",sans-serif', head: '"Barlow Semi Condensed","Arial Narrow",sans-serif' }, wizard: { bg: '#1c1230', bar: '#4a2a5e', face: '"Quattrocento Sans",sans-serif', head: 'Cinzel,Georgia,serif' } };
+  let look = LOOK.modern, study = null;
+  const font = (px, w = 500) => `${w} ${px}px ${look.face}`;
+  function screen(i, title, draw) { const { c, t } = S[i]; c.fillStyle = look.bg; c.fillRect(0, 0, W, H); c.fillStyle = look.bar; c.fillRect(0, 0, W, 74); c.fillStyle = look === LOOK.wizard ? '#ffdf9a' : '#e8eefc'; c.font = `600 36px ${look.head}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(title, 36, 50); draw(c); t.needsUpdate = true; }
   const text = (c, s, x, y, px, col = '#f3f6fc', w = 500, al = 'left', max) => { c.font = font(px, w); c.fillStyle = col; c.textAlign = al; c.fillText(s, x, y, max); };
   function wrap(c, s, x, y, px, col, max) { c.font = font(px); c.fillStyle = col; c.textAlign = 'left'; let l = ''; for (const w of s.split(' ')) { if (c.measureText(l + w).width > max) { c.fillText(l, x, y); y += px * 1.25; l = ''; } l += w + ' '; } c.fillText(l, x, y); return y + px * 1.25; }
   function candles(c, bars) { const b = bars.slice(-28), lo = Math.min(...b.map(x => x.l)), hi = Math.max(...b.map(x => x.h)), Y = v => 520 - (v - lo) / (hi - lo) * 400, w = 850 / b.length;
@@ -85,13 +87,18 @@ const Office = (() => {
   }
 
   function enter(id, ms) {
-    const b = World.buildings[id]; for (const k in World.buildings) World.buildings[k].g.visible = k !== id; if (b.beam) b.beam.visible = false;
+    const b = World.buildings[id]; for (const k in World.buildings) World.buildings[k].root.visible = k !== id; if (b.beam) b.beam.visible = false;
     const y = Math.max(16, b.h * .74); g.position.copy(b.pos).setY(y); if (id === 'regime') g.lookAt(-30, y, 30); else g.lookAt(0, y, 0);
     g.visible = true; g.updateMatrixWorld(true); const tall = layout();
     const p = tall ? V(-1.2, 8.2, -14.6) : V(-4.4, 7.1, -9.2 * Math.max(1, 1.5 / World.camera.aspect)), t = tall ? V(0, 4.7, 3) : V(-.1, 4.3, 3);
     World.go(g.localToWorld(p), g.localToWorld(t), { minDistance: 6, maxDistance: 24, maxPolarAngle: 1.62, autoRotate: false }, ms);
   }
-  function leave() { g.visible = false; for (const k in World.buildings) World.buildings[k].g.visible = true; }
-  const tick = t => { if (!g.visible) return; hands.forEach((h, i) => h.position.y = Math.abs(Math.sin(t * 9 + i * 1.7)) * .05); head.rotation.y = Math.sin(t * .6) * .22; };
-  return { enter, leave, draw, tick };
+  function leave() { g.visible = false; for (const k in World.buildings) World.buildings[k].root.visible = true; }
+  function setTheme(name) {
+    look = LOOK[name]; if (name === 'wizard' && !study) study = Wizard.study(g, S, light);
+    M.visible = name === 'modern'; if (study) study.show(name === 'wizard'); S.forEach(s => s.back.material = name === 'wizard' ? study.gold : black);
+    lamp.color.set(name === 'wizard' ? '#ffc98a' : '#ffe3b5'); cool.color.set(name === 'wizard' ? '#c49bff' : '#8fb4ff');
+  }
+  const tick = t => { if (!g.visible) return; if (study && !M.visible) return study.tick(t); hands.forEach((h, i) => h.position.y = Math.abs(Math.sin(t * 9 + i * 1.7)) * .05); head.rotation.y = Math.sin(t * .6) * .22; };
+  return { enter, leave, draw, tick, setTheme };
 })();
