@@ -66,6 +66,7 @@ const Office = (() => {
 
   function draw(id, st, sc) {
     if (!st) return S.forEach((s, i) => screen(i, i ? '' : App.NAMES[id], c => i === 3 ? text(c, 'Loading live prices', W / 2, 320, 48, '#94a0b8', 500, 'center') : 0));
+    if (id === 'metals') return; // the desk draws this one
     const src = st.store.sample ? ', sample data' : ', live', today = s => { const d = (st.store.day || {})[s]; return d && d.bars.length > 2 ? d : null; }, session = (s, bars) => { const d = today(s); return d ? [`${s} ${d.name}, 5 minute bars`, c => candles(c, d.bars, 78)] : [s + ', last 28 sessions', c => bars ? candles(c, bars) : none(c)]; };
     if (id === 'regime') {
       const col = SIG[st.state].hex;
@@ -125,5 +126,5 @@ const Office = (() => {
     sign.visible = !!name; if (!name) { if (lamps) { light.color.copy(lamps[0]); cool.color.copy(lamps[1]); lamps = null; } return; } if (!lamps) lamps = [light.color.clone(), cool.color.clone()]; light.color.set(hex); cool.color.set(hex);
     const c = board.image.getContext('2d'); c.clearRect(0, 0, 1024, 144); c.font = `700 84px ${look.head}`; const w = c.measureText(name).width + 90; c.fillStyle = look.bg; c.fillRect(512 - w / 2, 6, w, 132); c.lineWidth = 7; c.strokeStyle = hex; c.strokeRect(512 - w / 2, 9, w, 126); c.fillStyle = hex; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, 512, 78); board.needsUpdate = true;
   }
-  return { enter, leave, draw, tick, setTheme, accent, screen, text, wrap, rows, W, H };
+  return { enter, leave, draw, tick, setTheme, accent, screen, text, wrap, rows, line, candles, W, H };
 })();

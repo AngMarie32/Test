@@ -126,7 +126,7 @@
   }
 
   /* ---- coming in, moving between rooms, going out ---- */
-  function area() { const w = innerWidth, h = innerHeight, side = w > 900; return side ? { x: 0, y: 0, w: w - $('sheet').offsetWidth, h } : { x: 0, y: 0, w, h: Math.max(160, h - $('sheet').offsetHeight) }; }
+  function area() { const w = innerWidth, h = innerHeight; return App.side() ? { x: 0, y: 0, w: w - $('sheet').offsetWidth, h } : { x: 0, y: 0, w, h: Math.max(160, h - $('sheet').offsetHeight) }; }
   App.rooms = {
     has: id => ROOMS.some(r => r.id === id), draw: id => { here = id; draw(); }, card() { }, links: id => here === HOME && !App.touring && id.startsWith('screen:'), screen(i) { if (here === HOME) App.open(ROOMS.filter(r => r.kind)[i].id); },
     enter(id, ms) { const first = here !== id || $('sheet').hidden && !App.touring; here = id; if (!App.touring) { $('sheet').hidden = false; document.body.classList.add('insheet'); } Office.enter(HOME, ms, App.touring ? null : area()); draw(); if (first) { prices(); if (App.pull) App.pull(); if (!App.touring) $('sheetname').focus({ preventScroll: true }); } },

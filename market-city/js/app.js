@@ -4,7 +4,9 @@
   const usd = n => { const a = Math.abs(n), d = a < 1000 && Math.round(a * 100) % 100 ? 2 : 0; return (n < 0 ? '−$' : '$') + a.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   const pct = (n, d = 1) => signed(n * 100, d) + '%', pfs = n => n >= 99 ? '∞' : n.toFixed(2);
   const NAV = ['regime', ...DISTRICTS.map(d => d.id), 'research'], NAMES = { regime: 'Regime', research: 'Research' };
-  DISTRICTS.forEach(d => NAMES[d.id] = d.name);
+  DISTRICTS.forEach(d => NAMES[d.id] = d.name); NAMES.metals = 'Metals';
+  /* Metals has a room but no building of its own: it sits inside the Macro building */
+  const ROOMS = NAV.flatMap(id => id === 'macro' ? [id, 'metals'] : [id]), home = id => id === 'metals' ? 'macro' : id, roomSyms = id => { const d = DISTRICTS.find(x => x.id === id); return d ? d.syms : id === 'metals' ? ['GLD', 'SLV', 'PPLT', 'CPER', 'DBB'] : ['SPY']; };
   let state, scanned, room = null, panel = null, trades = sampleTrades(), tradeError = '';
   const KEY = 'market-city-trades';
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.list && s.list.length) trades = s; } catch (e) { }
@@ -17,7 +19,10 @@
   });
   /* rooms that belong to another building, such as the alert rooms, draw and place themselves */
   const own = id => !!(App.rooms && App.rooms.has(id)), waiting = () => live.status === 'asking';
-  const paintRoom = () => own(room) ? App.rooms.draw(room) : Office.draw(room, waiting() ? null : state, scanned), enterRoom = (id, ms) => own(id) ? App.rooms.enter(id, ms) : Office.enter(id, ms);
+  const paintRoom = () => { if (own(room)) return App.rooms.draw(room); Office.draw(room, waiting() ? null : state, scanned); if (App.desk) App.desk.screens(room); };
+  /* the desk covers one side of the screen, so the room is drawn in the rest */
+  const side = () => innerWidth > 900 || innerHeight < 521; const beside = () => { const w = innerWidth, h = innerHeight, r = $('room'); return side() ? { x: 0, y: 0, w: w - r.offsetWidth, h } : { x: 0, y: 0, w, h: Math.max(160, h - r.offsetHeight) }; };
+  const enterRoom = (id, ms) => { if (own(id)) return App.rooms.enter(id, ms); Office.enter(home(id), ms, tour ? null : beside()); Office.accent(id === 'metals' ? 'Metals' : null, '#ffc861'); };
   const extra = [], App = window.App = { extra, after: {} }; // houses and the hall add their own labels here
   const measure = () => [...labels, ...extra].forEach(l => { l.w = l.b.offsetWidth; l.h = l.b.offsetHeight; });
   const p = V();
@@ -55,12 +60,12 @@
     measure();
     $('verdict').textContent = state.state == null ? 'Waiting for market data.' : `${state.word}. ${state.up} supportive, ${state.flat} neutral, ${state.down} risk.`;
     $('source').textContent = store.sample ? 'Sample data' : 'Live · Robinhood'; $('source').classList.toggle('live', !store.sample);
-    if (room) { paintRoom(); card(); if (!own(room) && World.buildings[room].beam) World.buildings[room].beam.visible = false; } if (panel && !['sound', 'themes', 'strategies'].includes(panel)) show(panel); if (App.after.paint) App.after.paint(); if (tour) caption();
+    if (room) { paintRoom(); card(); if (!own(room) && World.buildings[home(room)].beam) World.buildings[home(room)].beam.visible = false; } if (App.brain) App.brain.take(store, live.loading); if (panel && !['sound', 'themes', 'strategies'].includes(panel)) show(panel); if (App.after.paint) App.after.paint(); if (tour) caption();
   }
 
   /* ---- themes: to add one, give World and Office a skin with the same name ---- */
   const THEMES = { wizard: ['Wizard world', 'A castle, owl post, broom riders and a sleeping dragon'], spy: ['Spy headquarters', 'Free Agent Trader colours, with a radar tower, drones and black cars'], modern: ['Modern city', 'Glass towers, traffic and paper darts'] };
-  const PLACES = { wizard: { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', research: 'The Library', alerts: 'The Owlery' }, spy: { regime: 'Headquarters', equities: 'The Field Office', fixed: 'The Vault', macro: 'The Satellite Station', currencies: 'The Casino', energy: 'The Reactor', global: 'The Airfield', spreads: 'The Embassy', options: 'The Gadget Lab', research: 'The Listening Post', alerts: 'The Wire Room' } }, placeName = id => (PLACES[theme] || {})[id] || '';
+  const PLACES = { wizard: { regime: 'The Castle', equities: 'The Market Hall', fixed: 'The Vault', macro: 'The Astronomy Tower', currencies: 'The Coin Exchange', energy: 'The Dragon Forge', global: 'The Portal Gate', spreads: 'The Hall of Oaths', options: 'The Potion Shop', metals: 'The Goldsmith’s Room', research: 'The Library', alerts: 'The Owlery' }, spy: { regime: 'Headquarters', equities: 'The Field Office', fixed: 'The Vault', macro: 'The Satellite Station', currencies: 'The Casino', energy: 'The Reactor', global: 'The Airfield', spreads: 'The Embassy', options: 'The Gadget Lab', metals: 'The Bullion Room', research: 'The Listening Post', alerts: 'The Wire Room' } }, placeName = id => (PLACES[theme] || {})[id] || '';
   const SKIES = [['auto', 'Follow the market'], ['1', 'Risk-on'], ['0', 'Neutral'], ['-1', 'Risk-off']]; let sky = 'auto', theme = 'wizard', quality = 'auto';
   try { const q = localStorage.getItem('market-city-quality'); if (['auto', 'high', 'light'].includes(q)) quality = q; } catch (e) { }
   try { const t = localStorage.getItem('market-city-theme'); if (THEMES[t]) theme = t; } catch (e) { }
@@ -72,37 +77,38 @@
 
   /* ---- offices ---- */
   function freshness() { // how live the prices in this room are
-    const l = $('roomlive'), b = $('roomconnect'), d = DISTRICTS.find(x => x.id === room), t = live.store ? Math.max(0, ...(d ? d.syms : ['SPY']).map(s => (live.store.quotes[s] || {}).t || 0)) : 0, on = !state.store.sample, old = t && Date.now() - t > 12e5;
+    const l = $('roomlive'), b = $('roomconnect'), t = live.store ? Math.max(0, ...roomSyms(room).map(s => (live.store.quotes[s] || {}).t || 0)) : 0, on = !state.store.sample, old = t && Date.now() - t > 12e5;
     l.className = on ? old ? 'soft' : 'up' : waiting() ? 'soft' : 'flat'; b.hidden = on || waiting() || live.status === 'idle'; b.textContent = live.status === 'none' ? 'How to go live' : 'Connect live prices';
     l.textContent = on ? !t ? 'Live from Robinhood' : `${old ? 'Market closed. Last price' : 'Live from Robinhood, last price'} ${new Date(t).toLocaleString([], old ? { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` : waiting() ? 'Loading live prices. Allow Robinhood if Claude asks.' : 'Sample prices, not live.';
   }
   function card() {
     if (own(room)) return App.rooms.card(); freshness();
-    if (waiting()) { $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = $('roomval').textContent = $('roomrule').textContent = ''; return; }
+    if (waiting()) { $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = $('roomval').textContent = ''; return; }
+    if (room === 'metals') { const q = state.store.quotes.GLD, l = state.store.bars.GLD, p = q ? q.p : l && l[l.length - 1].c, v = q ? q.prev : l && l[l.length - 2].c; $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = ''; $('roomval').textContent = p ? `GLD ${sig3(p)} (${signed((p / v - 1) * 100, 2)}%)` : 'Waiting for prices'; return; }
     const r = state.d[room], s = room === 'research' ? null : SIG[r ? r.sig : state.state];
-    $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = s ? (room === 'regime' ? 'Score ' + signed(state.score, 0) : s.mark + ' ' + s.word) : scanned ? scanned.passed + ' pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
+    $('roomname').textContent = NAMES[room]; $('roomplace').textContent = placeName(room); $('roomsig').textContent = s ? (room === 'regime' ? 'City score ' + signed(state.score, 0) : 'City vote ' + s.mark + ' ' + s.word) : scanned ? scanned.passed + ' rules pass' : 'No data'; $('roomsig').className = s ? s.cls : 'info';
     $('roomval').textContent = r ? r.value : room === 'regime' ? state.word : scanned ? 'Top rule: ' + scanned.rules[0].name : 'Waiting for prices';
-    $('roomrule').textContent = r ? r.reason : room === 'regime' ? `Adds the votes of ${state.n} districts. +3 or more is risk-on, −3 or less is risk-off.` : 'Scans simple long-only rules on daily SPY.';
   }
   function open(id) { if (location.hash !== '#' + id) location.hash = id; else route(); }
   function route() {
-    const id = location.hash.slice(1); if (NAV.includes(id) || own(id)) {
+    const id = location.hash.slice(1); if (ROOMS.includes(id) || own(id)) {
       if (room === id || tour) return; if (room && own(room) && own(id)) { room = id; Sound.play('door'); shut(); return App.rooms.turn(id); } if (App.after.leave) App.after.leave(); Sound.play('door'); leaveRoom();
-      room = id; document.body.classList.add('inroom'); $('labels').classList.add('off'); $('room').hidden = own(id); shut(); if (!own(id)) follow(id); paintRoom(); enterRoom(id, 1600); card();
-    } else if (room && !tour) { leaveRoom(); room = null; $('room').hidden = true; document.body.classList.remove('inroom'); $('labels').classList.remove('off'); World.home(1500); }
+      room = id; document.body.classList.add('inroom'); $('labels').classList.add('off'); $('room').hidden = own(id); document.body.classList.toggle('insheet', !own(id)); shut(); if (!own(id)) { card(); if (App.desk) App.desk.enter(id); else follow(id); } paintRoom(); enterRoom(id, 1600); card();
+    } else if (room && !tour) { leaveRoom(); room = null; $('room').hidden = true; document.body.classList.remove('inroom', 'insheet'); $('labels').classList.remove('off'); World.home(1500); }
   }
-  const leaveRoom = () => { if (!room) return; if (own(room)) App.rooms.leave(); follow(null); Office.leave(); World.paint(state); };
-  const step = n => own(room) ? App.rooms.step(n) : open(NAV[(NAV.indexOf(room) + n + NAV.length) % NAV.length]), city = () => { location.hash = ''; };
+  const leaveRoom = () => { if (!room) return; if (own(room)) App.rooms.leave(); else { if (App.desk) App.desk.leave(); document.body.classList.remove('insheet'); } follow(null); Office.leave(); World.paint(state); };
+  const step = n => own(room) ? App.rooms.step(n) : open(ROOMS[(ROOMS.indexOf(room) + n + ROOMS.length) % ROOMS.length]), city = () => { location.hash = ''; };
   $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('back').onclick = city; $('roomconnect').onclick = () => live.status === 'none' ? show('live') : connect();
   $('reset').onclick = () => { shut(); if (App.after.leave) App.after.leave(); if (room) city(); else World.home(1200); };
   addEventListener('hashchange', route);
-  addEventListener('keydown', e => { if (e.key === 'Escape') panel ? shut() : room && city(); else if (room && !panel && e.key === 'ArrowRight') step(1); else if (room && !panel && e.key === 'ArrowLeft') step(-1); });
+  addEventListener('keydown', e => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') return; if (e.key === 'Escape') panel ? shut() : room && city(); else if (room && !panel && e.key === 'ArrowRight') step(1); else if (room && !panel && e.key === 'ArrowLeft') step(-1); });
 
   /* ---- hands-off tour: a loop of slow shots, for a second monitor ---- */
-  let tour = null, STOPS; const stops = () => [['wide'], ...(World.theme === 'modern' ? [] : [['street']]), ...(App.after.stops ? App.after.stops() : []), ...['regime', ...DISTRICTS.map(d => d.id), 'research'].flatMap(id => [['out', id], ['in', id]])];
+  let tour = null, STOPS; const stops = () => [['wide'], ...(World.theme === 'modern' ? [] : [['street']]), ...(App.after.stops ? App.after.stops() : []), ...ROOMS.flatMap(id => id === 'metals' ? [['in', id]] : [['out', id], ['in', id]])];
   function caption() {
     const [kind, id] = STOPS[tour.i]; if (kind === 'visit' || own(id)) { const c = App.after.caption(id); $('tourname').textContent = c[0]; $('tourname').className = c[1]; $('tourplace').textContent = c[2]; $('tourtext').textContent = c[3]; return; }
     if (kind === 'wide' || kind === 'street') { $('tourname').textContent = kind === 'street' ? 'Street level' : state.word; $('tourplace').textContent = ''; $('tourtext').textContent = state.alerts.length ? state.alerts.map(a => a.text).join('. ') + '.' : 'No alerts.'; $('tourname').className = SIG[state.state].cls; return; }
+    if (id === 'metals') { const a = App.brain.state.E && App.brain.state.E.dept('metals'), g = a && a.regime; $('tourname').textContent = 'Metals'; $('tourname').className = g ? g.tone : 'none'; $('tourplace').textContent = placeName(id); $('tourtext').textContent = g ? g.word + '.' + (a.supporting[0] ? ' ' + a.supporting[0].text + '.' : '') : 'Waiting for prices.'; return; }
     const r = state.d[id], s = id === 'research' ? null : SIG[r ? r.sig : state.state]; $('tourname').textContent = NAMES[id] + (r ? ' ' + s.mark + ' ' + s.word : ''); $('tourname').className = s ? s.cls : 'info'; $('tourplace').textContent = placeName(id);
     $('tourtext').textContent = r ? r.value + '. ' + r.reason : id === 'regime' ? `${state.word}, score ${signed(state.score, 0)} from ${state.n} votes.` : scanned ? `${scanned.passed} of ${scanned.rules.length} rules pass.` : 'Waiting for prices.';
   }
@@ -114,12 +120,12 @@
     else if (kind === 'street') { tour.move = u => { const a = 1.18 + u * .34; eye.set(Math.cos(a) * 20.95, 2.1 + u * .4, Math.sin(a) * 20.95); aim.set(Math.cos(a + .6) * 19.4, 3.1, Math.sin(a + .6) * 19.4); }; } // a walk along the inner ring
     else if (kind === 'visit') { const v = Village.view(id.startsWith('s:') ? id.slice(2) : id); tour.move = u => { eye.copy(v.eye).multiplyScalar(1 + .12 * (wide - 1) - u * .04).setY(v.eye.y + 3 - u * 3).applyAxisAngle(V(0, 1, 0), .1 - u * .16); aim.copy(v.aim); }; }
     else if (kind === 'out') { const b = World.buildings[id], far = id === 'regime' ? 68 : b.pos.length() + 27; tour.move = u => { ang(id === 'regime' ? V(.4, 0, 1) : b.pos, far * (id === 'regime' ? wide : 1) + 16 * (wide - 1) - u * 5, -.34 + u * .3, b.h * .72 + 9 + 7 * (wide - 1) - u * 2); aim.copy(b.pos).multiplyScalar(.93).setY(b.h * (id === 'regime' ? .62 : .56)); }; }
-    else { room = id; paintRoom(); enterRoom(id, 0); if (!own(id) && World.buildings[id].beam) World.buildings[id].beam.visible = false; const p = cam.position.clone(), q = World.controls.target.clone(), side = V().crossVectors(q.clone().sub(p), V(0, 1, 0)).normalize(); tour.move = u => { eye.copy(p).addScaledVector(side, (u - .5) * 1.8).lerp(q, u * .1); aim.copy(q); }; }
+    else { room = id; paintRoom(); enterRoom(id, 0); if (!own(id) && World.buildings[home(id)].beam) World.buildings[home(id)].beam.visible = false; const p = cam.position.clone(), q = World.controls.target.clone(), side = V().crossVectors(q.clone().sub(p), V(0, 1, 0)).normalize(); tour.move = u => { eye.copy(p).addScaledVector(side, (u - .5) * 1.8).lerp(q, u * .1); aim.copy(q); }; }
     tour.eye = eye; tour.aim = aim; drive(0); setTimeout(() => $('fade').classList.remove('on'), 60);
   }
   function drive(dt) { if (!tour) return; tour.t += dt; const u = REDUCED ? .5 : Math.min(1, tour.t / tour.len); tour.move(u); World.camera.position.copy(tour.eye); World.controls.target.copy(tour.aim); World.camera.lookAt(tour.aim); if (tour.t > tour.len - .6 && !tour.cut) { tour.cut = true; $('fade').classList.add('on'); } if (tour.t > tour.len) shoot(1); }
   async function startTour() {
-    if (tour) return; STOPS = null; leaveRoom(); room = null; if (App.after.leave) App.after.leave(); shut(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); $('room').hidden = true; document.body.classList.remove('inroom'); document.body.classList.add('tour'); $('tour').hidden = false; labels.forEach(l => l.b.classList.remove('hot'));
+    if (tour) return; STOPS = null; leaveRoom(); room = null; if (App.after.leave) App.after.leave(); shut(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); $('room').hidden = true; document.body.classList.remove('inroom', 'insheet'); document.body.classList.add('tour'); $('tour').hidden = false; labels.forEach(l => l.b.classList.remove('hot'));
     tour = { i: 0, lap: 0 }; World.go(World.camera.position.clone(), World.controls.target.clone(), {}, 0); shoot(0); World.drive = drive; if (document.activeElement) document.activeElement.blur();
     try { const w = await navigator.wakeLock.request('screen'); if (tour) tour.lock = w; else w.release(); } catch (e) { } // keeps the screen awake where the browser allows it
   }
@@ -194,45 +200,68 @@
   }
 
   /* ---- live prices through the viewer's Robinhood connector (read only) ---- */
-  const live = { api: null, status: 'idle', store: null, errors: {}, stops: [], at: null };
-  const SERVER = 'Robinhood', num = x => { const n = parseFloat(x); return isFinite(n) ? n : null; };
+  const live = { api: null, status: 'idle', store: null, errors: {}, stops: [], at: null, loading: null, day: '' };
+  const sample = () => Feed.sample(sampleStore()), SERVER = 'Robinhood', num = x => { const n = parseFloat(x); return isFinite(n) ? n : null; };
   const liveText = () => ({ idle: 'Sample prices are showing. Real ones come from your Robinhood connector when this page is open on claude.ai.', asking: 'Asking Robinhood for prices. Allow the request if Claude shows one.', none: 'Sample prices are showing because no connector is available here. Open the page on claude.ai, signed in, with Robinhood connected.',
     failed: 'Robinhood did not return prices, so sample prices are still showing.', on: `Prices from Robinhood${live.at ? ', received ' + new Date(live.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}.` })[live.status];
   const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const DENIED = ['needs_reauth', 'server_not_connected', 'selection_required', 'approval_denied', 'not_authorized', 'permission_denied'];
   let timer; const later = () => { clearTimeout(timer); timer = setTimeout(() => { if (live.store && Object.keys(live.store.bars).length) refresh(live.store); else { if (panel === 'live') show('live'); if (room) { paintRoom(); card(); } } }, 250); };
   function body(ev) { let d = ev.result.payload; if (typeof d === 'string') d = JSON.parse(d); return d && d.data || d || {}; }
+  function fault(label, code) { live.errors[label] = code || 'error'; if (live.status !== 'on') live.status = 'failed'; if (DENIED.includes(code) && live.status === 'on') { live.status = 'failed'; live.store = null; live.loading = null; refresh(sample()); } later(); }
   function watch(label, tool, input, use, every, stops = live.stops) {
     const stop = live.api.watchTool(SERVER, tool, input, ev => {
-      if (ev.type === 'error') { live.errors[label] = ev.error.code || 'error'; if (live.status !== 'on') live.status = 'failed'; if (DENIED.includes(ev.error.code) && live.status === 'on') { live.status = 'failed'; live.store = null; refresh(sampleStore()); } return later(); }
+      if (ev.type === 'error') return fault(label, ev.error.code);
       try { use(body(ev)); delete live.errors[label]; if (Object.keys(live.store.bars).length) live.status = 'on'; live.at = ev.result.cache && ev.result.cache.storedAt || Date.now(); } catch (e) { live.errors[label] = 'unreadable reply'; } later();
     }, every ? { refetchInterval: every } : undefined); stops.push(stop);
   }
-  const toBars = r => (r.bars || []).filter(b => !b.interpolated).map(b => ({ t: String(b.begins_at).slice(0, 10), o: num(b.open_price), h: num(b.high_price), l: num(b.low_price), c: num(b.close_price) })).filter(b => b.o && b.h && b.l && b.c);
+  const toBars = r => (r.bars || []).filter(b => !b.interpolated).map(b => ({ t: String(b.begins_at).slice(0, 10), o: num(b.open_price), h: num(b.high_price), l: num(b.low_price), c: num(b.close_price), v: num(b.volume) || 0 })).filter(b => b.o && b.h && b.l && b.c);
+  /* the shared quotes, as often as the Data and AI tab says. Changing it restarts only these three */
+  let pricing = [], paced = 0; const when = q => Date.parse(q.venue_timestamp) || 0;
+  function pace(fresh) {
+    const every = (App.brain ? App.brain.state.set.every : 60) * 1000; if (!live.api || !live.store || every === paced && !fresh) return; const changed = !fresh && paced; paced = every; pricing.forEach(s => typeof s === 'function' && s()); pricing = [];
+    watch('Latest prices', 'get_equity_quotes', { symbols: live.all }, d => { quotes(d); live.done('prices'); }, every, pricing);
+    watch('Index levels', 'get_index_quotes', { symbols: ['VIX', 'SPX', 'NDX', 'DJX'] }, d => { for (const q of d.quotes || []) { const p = num(q.value), k = q.symbol || 'VIX', t = when(q), b = (live.store.indexBars || {})[k] || []; if (!p) continue; if (k === 'VIX') live.store.vix = p; const prev = b.filter(x => !t || x.t < nyDay(t)).pop(); live.store.index = { ...live.store.index, [k]: { p, t, prev: prev ? prev.c : null } }; } }, every, pricing);
+    watch('Coins', 'get_crypto_quotes', { symbols: ['BTC-USD', 'ETH-USD'] }, d => { for (const r of d.results || []) { const p = num(r.mark_price), k = String(r.symbol).replace('-', '').replace(/USD$/, '-USD'); if (p) live.store.crypto = { ...live.store.crypto, [k]: { p, prev: num(r.open_price), t: Date.parse(r.updated_at) || 0 } }; } }, every, pricing);
+    if (changed) { const [a, b] = wanted; follow(null); follow(a, b); }
+  }
   async function connect() {
     live.status = live.status === 'on' ? 'on' : 'asking'; if (panel === 'live') show('live'); if (room) { paintRoom(); card(); }
     const api = window.claude && claude.use ? await claude.use('mcp').catch(() => null) : null;
     if (!api) { live.status = 'none'; if (panel === 'live') show('live'); if (room) { paintRoom(); card(); } return; }
     live.stops.forEach(s => typeof s === 'function' && s()); live.stops = []; live.api = api; live.errors = {}; live.store = live.store || { sample: false, bars: {}, quotes: {}, vix: null, spyLong: null, day: {} };
-    const bars = d => { for (const r of d.results || []) { const b = toBars(r); if (b.length > 2) live.store.bars[r.symbol] = b; } };
-    for (let i = 0; i < ALL_SYMS.length; i += 4) { const syms = ALL_SYMS.slice(i, i + 4); watch(syms.join(' '), 'get_equity_historicals', { symbols: syms, start_time: ago(270), interval: 'day' }, bars); }
+    /* two years of daily prices, once, in batches. A batch that fails is split, then asked for with a shorter history */
+    const all = [...ALL_SYMS, ...Instruments.SERIES.filter(x => !ALL_SYMS.includes(x))], todo = new Set(), done = key => { if (!todo.delete(key)) return; live.loading = todo.size ? [total - todo.size, total] : null; }; let total = 0;
+    const history = (syms, days, key) => { let stop; const label = syms.join(' '), quit = () => setTimeout(() => typeof stop === 'function' && stop()); stop = api.watchTool(SERVER, 'get_equity_historicals', { symbols: syms, start_time: ago(days), interval: 'day' }, ev => {
+      const fail = code => { if (DENIED.includes(code)) { fault(label, code); done(key); return; } if (syms.length > 3) { const h = syms.length >> 1; history(syms.slice(0, h), days, key + 'a'); history(syms.slice(h), days, key + 'b'); todo.add(key + 'a'); todo.add(key + 'b'); total += 2; quit(); } else if (days > 270) { for (const x of syms) { history([x], 270, key + x); todo.add(key + x); total++; } quit(); } else live.errors[label] = code; done(key); later(); };
+      if (ev.type === 'error') { if (!live.store || syms.every(x => live.store.bars[x])) return done(key); return fail(ev.error.code || 'error'); }
+      try { for (const r of body(ev).results || []) { const b = toBars(r); if (b.length > 2) live.store.bars[r.symbol] = b; } if (Object.keys(live.store.bars).length) live.status = 'on'; live.at = ev.result.cache && ev.result.cache.storedAt || Date.now(); } catch (e) { return fail('unreadable reply'); } done(key); later(); }); live.stops.push(stop); };
+    live.day = nyDay(Date.now()); for (let i = 0; i < all.length; i += 6) { todo.add('h' + i); total++; } for (const k of ['vix', 'prices']) { todo.add(k); total++; } live.loading = [0, total]; for (let i = 0; i < all.length; i += 6) history(all.slice(i, i + 6), 760, 'h' + i); setTimeout(() => { if (live.api === api && live.loading) { todo.clear(); live.loading = null; later(); } }, 60000);
     watch('SPY history', 'get_equity_historicals', { symbols: ['SPY'], start_time: ago(1250), interval: 'day' }, d => { const r = (d.results || [])[0]; live.store.spyLong = r ? toBars(r) : null; });
-    watch('Latest prices', 'get_equity_quotes', { symbols: ALL_SYMS }, quotes, 60000);
-    watch('VIX', 'get_index_quotes', { symbols: ['VIX'] }, d => { const q = (d.quotes || [])[0]; live.store.vix = q ? num(q.value) : null; }, 60000); if (room && !own(room)) follow(room);
+    const levels = r => (r.bars || []).filter(b => !b.interpolated).map(b => ({ t: String(b.begins_at).slice(0, 10), o: num(b.open_value), h: num(b.high_value), l: num(b.low_value), c: num(b.close_value) })).filter(b => b.c);
+    const IDS = { VIX: '3b912aa2-88f9-4682-8ae3-e39520bdf4db', SPX: '432fbbb8-b82c-454a-852d-eb85382c7066', NDX: '50c298f7-27a8-44a1-b049-ec153cf2892f', DJX: '54cf2743-0ecf-435e-8bb8-584f0b9e3b56' };
+    const closes = d => { for (const r of d.results || []) { const b = levels(r), k = r.symbol; if (!b.length) continue; live.store.indexBars = { ...live.store.indexBars, [k]: b }; if (k === 'VIX') live.store.vixBars = b; const q = (live.store.index || {})[k]; if (q) { const prev = b.filter(x => !q.t || x.t < nyDay(q.t)).pop(); q.prev = prev ? prev.c : null; } } };
+    watch('VIX history', 'get_index_historicals', { instrument_ids: [IDS.VIX], start_time: ago(760), interval: 'day' }, d => { closes(d); done('vix'); }); watch('Index closes', 'get_index_historicals', { instrument_ids: [IDS.SPX, IDS.NDX, IDS.DJX], start_time: ago(12), interval: 'day' }, closes);
+    live.all = all; live.done = done; pace(true);
+    watch('Earnings dates', 'get_earnings_calendar', { days: 31, symbols: Instruments.LIST.filter(x => x.cls === 'stock').map(x => x.id) }, d => { live.store.earnings = (d.results || []).filter(e => e.report && e.report.date && !(e.eps && e.eps.actual != null)).map(e => ({ symbol: e.symbol, day: e.report.date, pm: e.report.timing === 'pm', sure: !!e.report.verified })); });
+    follow(null); if (room && !own(room)) { if (App.desk) App.desk.follow(); else follow(room); }
   }
+  /* a page left open overnight asks for the finished day's bars once */
+  setInterval(() => { if (live.status === 'on' && live.day && live.day !== nyDay(Date.now()) && nyClock(Date.now()) > .5) connect(); }, 300000);
   function lastPrice(q) { const a = num(q.last_trade_price), b = num(q.last_non_reg_trade_price), late = b && String(q.venue_last_non_reg_trade_time) > String(q.venue_last_trade_time); return { p: late ? b : a, t: Date.parse(late ? q.venue_last_non_reg_trade_time : q.venue_last_trade_time) || 0, prev: num(q.adjusted_previous_close) }; }
   function quotes(d) { for (const r of d.results || []) { const q = lastPrice(r.quote || {}); if (q.p && q.prev) live.store.quotes[r.symbol] = q; } }
   /* while someone is in a room, its own prices come twice as often, with today's five minute bars */
-  let following = []; function follow(id) {
-    following.forEach(s => typeof s === 'function' && s()); following = []; if (!id || !live.api || !live.store || id === 'research') return; const d = DISTRICTS.find(x => x.id === id), syms = d ? d.syms : ['SPY'];
-    watch('Room prices', 'get_equity_quotes', { symbols: syms }, quotes, 30000, following);
+  let following = [], followed = '', wanted = []; function follow(id, own) { wanted = [id, own];
+    const syms = id && (own || roomSyms(id)), key = id && live.api && live.store && id !== 'research' ? syms.join() : ''; if (key === followed) return; followed = key;
+    following.forEach(s => typeof s === 'function' && s()); following = []; if (!key) return; const store = live.store;
+    watch('Room prices', 'get_equity_quotes', { symbols: syms }, quotes, Math.max(30000, paced / 2), following);
     watch('Today, ' + syms[0], 'get_equity_historicals', { symbols: [syms[0]], start_time: ago(5), interval: '5minute' }, x => { const b = ((x.results || [])[0] || {}).bars || [], all = b.filter(y => !y.interpolated).map(y => ({ t: Date.parse(y.begins_at), o: num(y.open_price), h: num(y.high_price), l: num(y.low_price), c: num(y.close_price) })).filter(y => y.t && y.o && y.h && y.l && y.c); if (!all.length) return;
-      const day = nyDay(all[all.length - 1].t); live.store.day[syms[0]] = { name: day === nyDay(Date.now()) ? 'today' : new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }), bars: all.filter(y => nyDay(y.t) === day) }; }, 60000, following);
+      const day = nyDay(all[all.length - 1].t); store.day[syms[0]] = { name: day === nyDay(Date.now()) ? 'today' : new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }), bars: all.filter(y => nyDay(y.t) === day) }; }, 60000, following);
   }
 
-  Object.defineProperties(App, Object.getOwnPropertyDescriptors({ route, copies, body, lastPrice, measure, placeName, get live() { return live; }, $, esc, usd, pfs, chart, stats, show, shut, open, city, NAMES, get state() { return state; }, get room() { return room; }, get panel() { return panel; }, get theme() { return theme; }, get touring() { return !!tour; } }));
-  World.quality(quality); setTheme(theme); refresh(sampleStore()); World.home(0);
-  if (NAV.includes(location.hash.slice(1))) route(); else if (!REDUCED) { World.camera.position.set(70, 95, 190); World.home(2600); }
+  Object.defineProperties(App, Object.getOwnPropertyDescriptors({ route, follow, side, pace, copies, body, lastPrice, measure, placeName, get live() { return live; }, $, esc, usd, pfs, chart, stats, show, shut, open, city, NAMES, get state() { return state; }, get room() { return room; }, get panel() { return panel; }, get theme() { return theme; }, get touring() { return !!tour; } }));
+  World.quality(quality); setTheme(theme); refresh(sample()); World.home(0);
+  if (ROOMS.includes(location.hash.slice(1))) route(); else if (!REDUCED) { World.camera.position.set(70, 95, 190); World.home(2600); }
   World.start(); connect();
   if (document.fonts) Promise.all(['600 38px "Barlow Semi Condensed"', '400 38px "Quattrocento Sans"', '600 38px Cinzel'].map(f => document.fonts.load(f))).then(() => { measure(); World.setAlerts(state.alerts); if (room) paintRoom(); }).catch(() => { });
 }

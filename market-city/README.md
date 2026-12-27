@@ -1,7 +1,8 @@
 # Market city
 
 A 3D night world that shows the state of the market. Eight district buildings each vote on
-the day, and couriers carry the votes to the Regime tower in the middle. The Themes button switches
+the day, and couriers carry the votes to the Regime tower in the middle. Behind the votes, nine departments, instrument
+pages and daily briefings explain the market: see [docs/QUANT.md](docs/QUANT.md). The Themes button switches
 between the wizard world, the spy headquarters and the modern city. Click a building
 to enter its office.
 
@@ -26,6 +27,10 @@ Open `index.html` in a browser to run it on sample prices. No build step.
 | `js/app.js` | Labels, panels, camera tour, when sounds play, live price connection |
 | `js/sources.js` | Where strategies and alerts come from, and the requests to paste into Lovable |
 | `js/strategies.js` | Dollars per point, position and profit maths, the sample village |
+| `js/quant/` | The market engine: calendar, maths, instruments, models, departments, weights, research, briefings. No page or theme code |
+| `js/brain.js` | Runs the engine, saves briefings and settings, asks Claude only on request |
+| `js/desk.js` | What the market rooms show beside the monitors |
+| `test/` | `node --test test/*.mjs` |
 | `js/village.js` | Strategy houses, their growth, the Great Hall and the alerts building |
 | `js/hall.js` | Great Hall dashboard, Strategies panel, reading the sources |
 | `js/alerts.js` | Alert types, the four daily sends, the 6am day change, the archive's rules, sample alerts |
@@ -34,8 +39,8 @@ Open `index.html` in a browser to run it on sample prices. No build step.
 | `api/`, `server/` | The optional inbox: receives webhooks directly |
 
 Live prices work only on the published claude.ai page, through the viewer's own Robinhood
-connector, using four read-only tools: `get_equity_historicals`, `get_equity_quotes`,
-`get_index_quotes` and `get_crypto_quotes`. While you are in a room its prices refresh every 30 seconds, with today's
+connector, using eight read-only tools: `get_equity_historicals`, `get_equity_quotes`, `get_index_quotes`,
+`get_index_historicals`, `get_crypto_quotes`, `get_option_chains`, `get_option_instruments` and `get_earnings_calendar`. While you are in a room its prices refresh every 30 seconds, with today's
 5 minute bars. Each room says whether its prices are live, from the last close, or samples.
 
 ## Strategies and alerts

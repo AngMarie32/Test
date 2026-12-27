@@ -1,0 +1,95 @@
+/* Shared mathematics. Rolling functions return one value per bar and use only bars up to that one,
+   so any value can be read as it stood on that day. null means not enough history. */
+const Q = (() => {
+  const clamp = (x, a = -1, b = 1) => x < a ? a : x > b ? b : x, mean = v => v.reduce((a, x) => a + x, 0) / v.length, sum = v => v.reduce((a, x) => a + x, 0);
+  const sd = (v, m = mean(v)) => Math.sqrt(sum(v.map(x => (x - m) ** 2)) / (v.length - 1)), median = v => { const s = [...v].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+  /* fn over every full window without gaps */
+  const roll = (v, n, fn) => v.map((x, i) => { if (i < n - 1) return null; const w = v.slice(i - n + 1, i + 1); return w.some(y => y == null) ? null : fn(w, i); });
+  const map = (v, fn) => v.map((x, i) => x == null ? null : fn(x, i)), ratio = (a, b) => a.map((x, i) => x == null || b[i] == null ? null : x / b[i]);
+  const logret = c => c.map((x, i) => i && x != null && c[i - 1] != null ? Math.log(x / c[i - 1]) : null);
+  function ema(v, n) { const k = 2 / (n + 1); let e = null, seed = 0, got = 0; return v.map(x => { if (x == null) return e; if (e == null) { seed += x; return ++got === n ? e = seed / n : null; } return e = x * k + e * (1 - k); }); }
+  const wilder = (v, n) => { let e = null, seed = 0, got = 0; return v.map(x => { if (x == null) return e; if (e == null) { seed += x; return ++got === n ? e = seed / n : null; } return e = (e * (n - 1) + x) / n; }); };
+
+  /* ---- distance from fair value ---- */
+  const std = (v, n) => { let s = 0, q = 0, got = 0; return v.map((x, i) => { if (x == null) { s = q = got = 0; return null; } s += x; q += x * x; got++; if (got > n) { s -= v[i - n]; q -= v[i - n] ** 2; } return got >= n ? Math.sqrt(Math.max(0, (q - s * s / n) / (n - 1))) : null; }); };
+  const avg = (v, n) => { let s = 0, got = 0; return v.map((x, i) => { if (x == null) { s = got = 0; return null; } s += x; got++; if (got > n) s -= v[i - n]; return got >= n ? s / n : null; }); };
+  const zscore = (v, n = 20) => { const m = avg(v, n), s = std(v, n); return v.map((x, i) => s[i] ? (x - m[i]) / s[i] : null); };
+  const robustZ = (v, n = 60) => roll(v, n, w => { const m = median(w), d = median(w.map(x => Math.abs(x - m))) * 1.4826; return d ? (w[n - 1] - m) / d : null; });
+  const pctRank = (v, n = 252) => roll(v, n, w => { const x = w[n - 1]; let b = 0, e = 0; for (const y of w) if (y < x) b++; else if (y === x) e++; return (b + (e - 1) / 2) / (n - 1); });
+
+  /* ---- trend ---- */
+  function linreg(v, n) { const mx = (n - 1) / 2, sx = n * (n * n - 1) / 12, slope = [], r2 = []; v.forEach((_, i) => { const w = i < n - 1 ? null : v.slice(i - n + 1, i + 1); if (!w || w.some(y => y == null)) { slope.push(null); r2.push(null); return; } const m = mean(w); let xy = 0, yy = 0; for (let k = 0; k < n; k++) { xy += (k - mx) * (w[k] - m); yy += (w[k] - m) ** 2; } slope.push(xy / sx); r2.push(yy ? xy * xy / sx / yy : 0); }); return { slope, r2 }; }
+  const roc = (c, n) => c.map((x, i) => i >= n && x != null && c[i - n] ? x / c[i - n] - 1 : null);
+  function efficiency(c, n = 20) { return c.map((x, i) => { if (i < n || x == null || c[i - n] == null) return null; let p = 0; for (let k = i - n + 1; k <= i; k++) { if (c[k] == null || c[k - 1] == null) return null; p += Math.abs(c[k] - c[k - 1]); } return p ? Math.abs(x - c[i - n]) / p : 0; }); }
+  const trueRange = b => b.c.map((x, i) => x == null || b.h[i] == null ? null : i && b.c[i - 1] != null ? Math.max(b.h[i], b.c[i - 1]) - Math.min(b.l[i], b.c[i - 1]) : null), atr = (b, n = 14) => wilder(trueRange(b), n);
+  function adx(b, n = 14) { const up = b.h.map((x, i) => i && x != null && b.h[i - 1] != null ? x - b.h[i - 1] : null), dn = b.l.map((x, i) => i && x != null && b.l[i - 1] != null ? b.l[i - 1] - x : null), tr = atr(b, n), p = wilder(up.map((u, i) => u == null ? null : u > dn[i] && u > 0 ? u : 0), n), m = wilder(dn.map((d, i) => d == null ? null : d > up[i] && d > 0 ? d : 0), n), pdi = p.map((x, i) => x == null || !tr[i] ? null : 100 * x / tr[i]), mdi = m.map((x, i) => x == null || !tr[i] ? null : 100 * x / tr[i]); return { adx: wilder(pdi.map((x, i) => x == null || mdi[i] == null ? null : x + mdi[i] ? 100 * Math.abs(x - mdi[i]) / (x + mdi[i]) : 0), n), pdi, mdi }; }
+  const macd = (c, f = 12, s = 26, g = 9) => { const a = ema(c, f), b = ema(c, s), line = a.map((x, i) => x == null || b[i] == null ? null : x - b[i]), signal = ema(line, g); return { line, signal, hist: line.map((x, i) => x == null || signal[i] == null ? null : x - signal[i]) }; };
+  const donchian = (b, n = 20) => ({ hi: roll(b.h, n, w => Math.max(...w)), lo: roll(b.l, n, w => Math.min(...w)) });
+  /* share of the last n days that moved the same way as the whole stretch */
+  const persistence = (c, n = 20) => { const r = logret(c); return roll(r, n, w => { const s = Math.sign(sum(w)); return s ? w.filter(x => Math.sign(x) === s).length / n : .5; }); };
+
+  /* ---- volatility, all as yearly figures ---- */
+  const YEAR = 252, yr = x => x == null ? null : Math.sqrt(Math.max(0, x) * YEAR), bar = (b, f) => b.c.map((c, i) => c == null || b.h[i] == null || b.l[i] == null || b.o[i] == null ? null : f(b.o[i], b.h[i], b.l[i], c, i));
+  const realized = (c, n = 20) => std(logret(c), n).map(x => x == null ? null : x * Math.sqrt(YEAR));
+  const parkinson = (b, n = 20) => avg(bar(b, (o, h, l) => Math.log(h / l) ** 2 / (4 * Math.LN2)), n).map(yr), garmanKlass = (b, n = 20) => avg(bar(b, (o, h, l, c) => .5 * Math.log(h / l) ** 2 - (2 * Math.LN2 - 1) * Math.log(c / o) ** 2), n).map(yr);
+  const rsBar = b => bar(b, (o, h, l, c) => Math.log(h / c) * Math.log(h / o) + Math.log(l / c) * Math.log(l / o)), rogersSatchell = (b, n = 20) => avg(rsBar(b), n).map(yr);
+  function yangZhang(b, n = 20) { const k = .34 / (1.34 + (n + 1) / (n - 1)), on = std(b.o.map((o, i) => i && o != null && b.c[i - 1] != null ? Math.log(o / b.c[i - 1]) : null), n), oc = std(b.c.map((c, i) => i && c != null && b.o[i] != null ? Math.log(c / b.o[i]) : null), n), rs = avg(rsBar(b).map((x, i) => i ? x : null), n); return on.map((x, i) => x == null || oc[i] == null || rs[i] == null ? null : yr(x * x + k * oc[i] ** 2 + (1 - k) * rs[i])); }
+  function ewmaVol(c, lam = .94, seed = 20) { const r = logret(c); let v = null; const first = []; return r.map(x => { if (x == null) return v == null ? null : yr(v); if (v == null) { first.push(x * x); if (first.length < seed) return null; v = mean(first); return yr(v); } v = lam * v + (1 - lam) * x * x; return yr(v); }); }
+  /* Bollinger width over Keltner width: under 1 is a squeeze */
+  const squeezeRatio = (b, n = 20, bb = 2, kc = 1.5) => { const s = std(b.c, n), t = avg(trueRange(b), n); return s.map((x, i) => x == null || !t[i] ? null : bb * x * Math.sqrt((n - 1) / n) / (kc * t[i])); };
+  function corr(a, b, n = 63) { return a.map((_, i) => { if (i < n - 1) return null; let sa = 0, sb = 0, k = 0; for (let j = i - n + 1; j <= i; j++) { if (a[j] == null || b[j] == null) return null; sa += a[j]; sb += b[j]; k++; } sa /= k; sb /= k; let ab = 0, aa = 0, bbb = 0; for (let j = i - n + 1; j <= i; j++) { const x = a[j] - sa, y = b[j] - sb; ab += x * y; aa += x * x; bbb += y * y; } return aa && bbb ? ab / Math.sqrt(aa * bbb) : 0; }); }
+  /* GARCH(1,1) by maximum likelihood on percent returns, variance target start, Nelder-Mead search */
+  function garch(r) {
+    const x = r.filter(y => y != null).map(y => y * 100), m = mean(x), e = x.map(y => y - m), v0 = mean(e.map(y => y * y)), get = p => { const w = Math.exp(p[0]), s = 1 / (1 + Math.exp(-p[1])), f = 1 / (1 + Math.exp(-p[2])); return [w, s * f, s * (1 - f)]; };
+    const nll = p => { const [w, a, b] = get(p); let h = v0, L = 0; for (const y of e) { L += Math.log(h) + y * y / h; h = w + a * y * y + b * h; } return isFinite(L) ? L / 2 : 1e12; }; const best = nelder(nll, [Math.log(v0 * .05), 3, -2.2]), [w, a, b] = get(best.x); let h = v0; for (const y of e) h = w + a * y * y + b * h;
+    return { omega: w, alpha: a, beta: b, persistence: a + b, next: Math.sqrt(h * YEAR) / 100, longRun: a + b < .999 ? Math.sqrt(w / (1 - a - b) * YEAR) / 100 : null, nll: best.f, n: e.length };
+  }
+  function nelder(f, x0, it = 400) { let S = [x0, ...x0.map((_, i) => x0.map((y, j) => i === j ? y + (Math.abs(y) * .25 || .25) : y))].map(x => ({ x, f: f(x) })); const n = x0.length, mix = (a, b, t) => a.map((y, i) => y + t * (b[i] - y)); for (let k = 0; k < it; k++) { S.sort((a, b) => a.f - b.f); if (Math.abs(S[n].f - S[0].f) < 1e-9) break; const c = x0.map((_, i) => mean(S.slice(0, n).map(p => p.x[i]))), T = t => { const x = mix(c, S[n].x, t); return { x, f: f(x) }; }, r = T(-1); if (r.f < S[0].f) { const e = T(-2); S[n] = e.f < r.f ? e : r; } else if (r.f < S[n - 1].f) S[n] = r; else { const k2 = T(r.f < S[n].f ? -.5 : .5); if (k2.f < Math.min(r.f, S[n].f)) S[n] = k2; else S = S.map((p, i) => i ? (x => ({ x, f: f(x) }))(mix(S[0].x, p.x, .5)) : p); } } S.sort((a, b) => a.f - b.f); return S[0]; }
+
+  /* ---- is it stationary? single-window tests ---- */
+  function ols(y, X) { // X: columns; returns coefficients, standard errors, residuals
+    const k = X.length, n = y.length, A = X.map(a => X.map(b => a.reduce((s, v, i) => s + v * b[i], 0))), g = X.map(a => a.reduce((s, v, i) => s + v * y[i], 0)), M = A.map((r, i) => [...r, ...X.map((_, j) => +(i === j))]);
+    for (let i = 0; i < k; i++) { let p = i; for (let j = i + 1; j < k; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j; [M[i], M[p]] = [M[p], M[i]]; const d = M[i][i]; if (Math.abs(d) < 1e-14) return null; for (let c = 0; c < 2 * k; c++) M[i][c] /= d; for (let j = 0; j < k; j++) if (j !== i) { const f = M[j][i]; for (let c = 0; c < 2 * k; c++) M[j][c] -= f * M[i][c]; } }
+    const inv = M.map(r => r.slice(k)), b = inv.map(r => r.reduce((s, v, j) => s + v * g[j], 0)), e = y.map((v, i) => v - b.reduce((s, c, j) => s + c * X[j][i], 0)), s2 = sum(e.map(v => v * v)) / (n - k), my = mean(y); return { b, se: b.map((_, i) => Math.sqrt(s2 * inv[i][i])), e, r2: 1 - sum(e.map(v => v * v)) / (sum(y.map(v => (v - my) ** 2)) || 1), s2 };
+  }
+  function adf(x, lags = 1, trend = true) { const d = x.slice(1).map((v, i) => v - x[i]), y = d.slice(lags), X = [x.slice(lags, -1)]; if (trend) X.push(y.map(() => 1)); for (let l = 1; l <= lags; l++) X.push(d.slice(lags - l, d.length - l)); const r = ols(y, X); return r && { t: r.b[0] / r.se[0], crit: trend ? { 1: -3.43, 5: -2.86, 10: -2.57 } : { 1: -2.57, 5: -1.94, 10: -1.62 }, n: y.length }; }
+  function kpss(x, lags = Math.floor(4 * (x.length / 100) ** .25)) { const n = x.length, m = mean(x), e = x.map(v => v - m); let S = 0, a = 0; for (const v of e) { S += v; a += S * S; } let lr = sum(e.map(v => v * v)) / n; for (let l = 1; l <= lags; l++) { let g = 0; for (let i = l; i < n; i++) g += e[i] * e[i - l]; lr += 2 * (1 - l / (lags + 1)) * g / n; } return { stat: a / (n * n) / lr, crit: { 1: .739, 5: .463, 10: .347 }, n }; }
+  /* pull back to the mean: x(t) = a + b x(t-1). Half life in bars; none when b is 1 or more */
+  function ou(x) { const r = ols(x.slice(1), [x.slice(0, -1), x.slice(1).map(() => 1)]); if (!r) return null; const b = r.b[0], ok = b > 0 && b < 1, mu = ok ? r.b[1] / (1 - b) : null, s = Math.sqrt(r.s2), theta = ok ? -Math.log(b) : null, eq = ok ? s / Math.sqrt(1 - b * b) : null; return { b, t: (b - 1) / r.se[0], halfLife: ok ? Math.LN2 / theta : null, mean: mu, theta, sigma: eq && eq * Math.sqrt(2 * theta), z: ok ? (x[x.length - 1] - mu) / eq : null }; }
+  /* growth of the spread of lagged differences: .5 random, under .5 reverting, over .5 trending */
+  function hurst(x, max = 20) { const L = [], V = []; for (let l = 2; l <= max; l++) { const d = []; for (let i = l; i < x.length; i++) d.push(x[i] - x[i - l]); const s = sd(d); if (!s) return null; L.push(Math.log(l)); V.push(Math.log(s)); } return ols(V, [L, L.map(() => 1)]).b[0]; }
+  /* Engle-Granger: regress a on b, then test the gap. Critical values for two series (MacKinnon) */
+  function coint(a, b, lags = 1) { const r = ols(a, [b, b.map(() => 1)]); if (!r) return null; const t = adf(r.e, lags, false), h = ou(r.e), s = sd(r.e, 0); return { hedge: r.b[0], alpha: r.b[1], r2: r.r2, t: t.t, crit: { 1: -3.9, 5: -3.34, 10: -3.04 }, halfLife: h && h.halfLife, z: r.e[r.e.length - 1] / s, spread: r.e }; }
+  function hedgeRatio(a, b, n = 60) { return a.map((_, i) => { if (i < n - 1) return null; const r = ols(a.slice(i - n + 1, i + 1), [b.slice(i - n + 1, i + 1), Array(n).fill(1)]); return r && r.b[0]; }); }
+  /* hedge ratio that moves: state [beta, alpha] as a random walk */
+  function kalman(a, b, delta = 1e-4, R = 1e-3) { let th = [0, 0], P = [[1, 0], [0, 1]]; const q = delta / (1 - delta), beta = [], alpha = [], z = []; a.forEach((y, i) => { const x = b[i]; P = [[P[0][0] + q, P[0][1]], [P[1][0], P[1][1] + q]]; const Px = [P[0][0] * x + P[0][1], P[1][0] * x + P[1][1]], S = x * Px[0] + Px[1] + R, e = y - th[0] * x - th[1], K = [Px[0] / S, Px[1] / S]; th = [th[0] + K[0] * e, th[1] + K[1] * e]; P = [[P[0][0] - K[0] * Px[0], P[0][1] - K[0] * Px[1]], [P[1][0] - K[1] * Px[0], P[1][1] - K[1] * Px[1]]]; beta.push(th[0]); alpha.push(th[1]); z.push(e / Math.sqrt(S)); }); return { beta, alpha, z }; }
+  const vwap = bars => { let pv = 0, v = 0; return bars.map(b => { pv += (b.h + b.l + b.c) / 3 * (b.v || 0); v += b.v || 0; return v ? pv / v : null; }); };
+
+  /* ---- options ---- */
+  const pdf = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  function cdf(x) { if (x < 0) return 1 - cdf(-x); if (x > 38) return 1; if (x < 7.07106781186547) { const e = Math.exp(-x * x / 2); return 1 - e * ((((((.0352624965998911 * x + .700383064443688) * x + 6.37396220353165) * x + 33.912866078383) * x + 112.079291497871) * x + 221.213596169931) * x + 220.206867912376) / (((((((.0883883476483184 * x + 1.75566716318264) * x + 16.064177579207) * x + 86.7807322029461) * x + 296.564248779674) * x + 637.333633378831) * x + 793.826512519948) * x + 440.413735824752); } return 1 - pdf(x) / (x + 1 / (x + 2 / (x + 3 / (x + 4 / (x + .65))))); }
+  /* one formula for four models, by the cost of carry b: shares r-q, futures 0 (Black-76), currencies r-rf (Garman-Kohlhagen) */
+  function carryOption({ cp = 1, S, K, T, r = 0, b = r, v }) {
+    if (!(S > 0 && K > 0)) return null; const D = Math.exp(-r * T), G = Math.exp((b - r) * T); if (!(T > 0 && v > 0)) { const p = Math.max(0, cp * (S * G - K * D)); return { price: p, delta: p ? cp * G : 0, gamma: 0, vega: 0, theta: 0, rho: 0 }; }
+    const sT = Math.sqrt(T), d1 = (Math.log(S / K) + (b + v * v / 2) * T) / (v * sT), d2 = d1 - v * sT, N1 = cdf(cp * d1), N2 = cdf(cp * d2);
+    return { price: cp * (S * G * N1 - K * D * N2), delta: cp * G * N1, gamma: G * pdf(d1) / (S * v * sT), vega: S * G * pdf(d1) * sT / 100, theta: (-S * G * pdf(d1) * v / (2 * sT) - cp * (b - r) * S * G * N1 - cp * r * K * D * N2) / 365, rho: cp * T * K * D * N2 / 100, d1, d2, itm: N2 };
+  }
+  const bsm = ({ q = 0, ...o }) => carryOption({ ...o, b: (o.r || 0) - q }), black76 = ({ F, ...o }) => carryOption({ ...o, S: F, b: 0 }), garmanKohlhagen = ({ rf = 0, ...o }) => carryOption({ ...o, b: (o.r || 0) - rf });
+  function bachelier({ cp = 1, F, K, T, r = 0, v }) { const s = v * Math.sqrt(T), d = cp * (F - K) / s; return { price: Math.exp(-r * T) * (cp * (F - K) * cdf(d) + s * pdf(d)), delta: cp * Math.exp(-r * T) * cdf(d) }; }
+  function binomial({ cp = 1, S, K, T, r = 0, q = 0, v, n = 200, american = true }) { const dt = T / n, u = Math.exp(v * Math.sqrt(dt)), d = 1 / u, D = Math.exp(-r * dt), p = (Math.exp((r - q) * dt) - d) / (u - d); if (!(p > 0 && p < 1)) return null; let V = Array.from({ length: n + 1 }, (_, i) => Math.max(0, cp * (S * u ** (n - 2 * i) - K))), one; for (let k = n - 1; k >= 0; k--) { V = Array.from({ length: k + 1 }, (_, i) => { const x = D * (p * V[i] + (1 - p) * V[i + 1]); return american ? Math.max(x, cp * (S * u ** (k - 2 * i) - K)) : x; }); if (k === 1) one = V; } return { price: V[0], delta: (one[0] - one[1]) / (S * (u - d)) }; }
+  function impliedVol(price, o, model = bsm) { const f = v => model({ ...o, v }).price - price; let a = 1e-4, b = 5; if (!(price > 0) || f(a) > 1e-9 || f(b) < 0) return null; for (let i = 0; i < 100; i++) { const m = (a + b) / 2; if (f(m) > 0) b = m; else a = m; if (b - a < 1e-9) break; } return (a + b) / 2; }
+  /* call - put should equal S e^-qT - K e^-rT for European options; returns the gap */
+  const parityGap = ({ call, put, S, K, T, r = 0, q = 0 }) => call - put - (S * Math.exp(-q * T) - K * Math.exp(-r * T));
+
+  /* ---- relative value and bonds ---- */
+  const costOfCarry = ({ S, F, T }) => Math.log(F / S) / T, fairFuture = ({ S, r, q = 0, T }) => S * Math.exp((r - q) * T), coveredParity = ({ S, F, rd, rf, T }) => Math.log(F / S) / T - (rd - rf), fundingYear = (rate, perDay = 3) => rate * perDay * 365;
+  function bond({ face = 100, coupon, y, years, freq = 2 }) { const n = Math.round(years * freq), c = face * coupon / freq, i = y / freq; let p = 0, d = 0, x = 0; for (let k = 1; k <= n; k++) { const cf = c + (k === n ? face : 0), w = cf / (1 + i) ** k; p += w; d += w * k / freq; x += w * k * (k + 1); } const mac = d / p, mod = mac / (1 + i); return { price: p, macaulay: mac, duration: mod, convexity: x / (p * (1 + i) ** 2 * freq * freq), dv01: mod * p / 1e4 }; }
+
+  /* ---- states and chances ---- */
+  function markov(states, k) { const n = Array.from({ length: k }, () => Array(k).fill(0)); for (let i = 1; i < states.length; i++) if (states[i] != null && states[i - 1] != null) n[states[i - 1]][states[i]]++; return { counts: n, p: n.map(r => { const s = sum(r); return r.map(x => s ? x / s : null); }), stay: n.map((r, i) => { const s = sum(r); return s && r[i] < s ? 1 / (1 - r[i] / s) : null; }) }; }
+  /* chance of a win after w of n, starting from a mild prior; 90% range by the normal approximation */
+  const beta = (w, n, a = 5, b = 5) => { const A = a + w, B = b + n - w, p = A / (A + B), s = Math.sqrt(p * (1 - p) / (A + B + 1)); return { p, lo: Math.max(0, p - 1.645 * s), hi: Math.min(1, p + 1.645 * s) }; };
+  const brier = (p, y) => mean(p.map((x, i) => (x - y[i]) ** 2)), rank = v => { const o = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]), r = Array(v.length); for (let i = 0; i < o.length;) { let j = i; while (j < o.length && o[j][0] === o[i][0]) j++; for (let k = i; k < j; k++) r[o[k][1]] = (i + j - 1) / 2; i = j; } return r; };
+  const spearman = (a, b) => { const x = rank(a), y = rank(b); return corr(x, y, x.length)[x.length - 1]; };
+  return { clamp, mean, sum, sd, median, roll, map, ratio, logret, ema, std, avg, zscore, robustZ, pctRank, linreg, roc, efficiency, trueRange, atr, adx, macd, donchian, persistence, realized, parkinson, garmanKlass, rogersSatchell, yangZhang, ewmaVol, squeezeRatio, corr, garch, ols, adf, kpss, ou, hurst, coint, hedgeRatio, kalman, vwap, pdf, cdf, carryOption, bsm, black76, garmanKohlhagen, bachelier, binomial, impliedVol, parityGap, costOfCarry, fairFuture, coveredParity, fundingYear, bond, markov, beta, brier, spearman };
+})();

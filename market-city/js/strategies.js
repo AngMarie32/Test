@@ -17,16 +17,16 @@ function applySignal(s, id, e) {
   if (!e.a && e.m === undefined) { if (e.n !== undefined) { s.trades.push({ at, pnl: e.n, side: '' }); note('Reported profit', e.n); return e.n < 0 ? 'loss' : 'win'; } note(e.w || 'Message'); return 'note'; }
   let d = e.a ? (e.a === 'b' ? e.q : -e.q) : e.m - s.pos;
   if (e.a && e.m !== undefined && Math.abs(s.pos + d - e.m) > 1e-9) { if (s.started) s.missed++; s.pos = e.m - d; s.avg = null; s.fees = 0; } // the platform's own position wins
-  s.started = true; if (!d) { note('No change'); return null; }
+  s.started = true; if (!s.pos && d) s.since = at; if (!d) { note('No change'); return null; }
   const was = s.pos, close = was * d < 0 ? Math.min(Math.abs(d), Math.abs(was)) : 0; let pnl, out = 'entry';
   if (close) {
     const share = s.fees * close / Math.abs(was) + (e.c || 0) * close / Math.abs(d); s.fees -= s.fees * close / Math.abs(was);
     if (e.n !== undefined) pnl = e.n; else if (s.avg != null && e.p !== undefined) pnl = (e.p - s.avg) * Math.sign(was) * close * rate - share;
-    if (pnl === undefined) { s.unknown++; out = 'exit'; } else { s.trades.push({ at, pnl, side: was > 0 ? 'Long' : 'Short' }); out = pnl < 0 ? 'loss' : 'win'; }
+    if (pnl === undefined) { s.unknown++; out = 'exit'; } else { s.trades.push({ at, from: s.since || at, pnl, side: was > 0 ? 'Long' : 'Short' }); out = pnl < 0 ? 'loss' : 'win'; }
   }
   const opened = Math.abs(d) - close, now = Math.abs(was + d) < 1e-9 ? 0 : was + d;
   if (opened) { s.fees += (e.c || 0) * opened / Math.abs(d); const held = close ? 0 : Math.abs(was); s.avg = e.p === undefined || held && s.avg == null ? null : ((held ? s.avg * held : 0) + e.p * opened) / (held + opened); }
-  s.pos = now; if (!now) { s.avg = null; s.fees = 0; } note((d > 0 ? 'Bought ' : 'Sold ') + Math.abs(d), pnl); return out;
+  s.pos = now; if (was * now < 0) s.since = at; if (!now) { s.avg = null; s.fees = 0; } note((d > 0 ? 'Bought ' : 'Sold ') + Math.abs(d), pnl); return out;
 }
 const strategyNumbers = (s, now = Date.now()) => { const day = nyDay(now); return { ...tradeStats(s.trades), today: s.trades.reduce((a, t) => a + (nyDay(t.at) === day ? t.pnl : 0), 0), level: s.trades.length >= 50 ? 3 : s.trades.length >= 10 ? 2 : 1 }; };
 

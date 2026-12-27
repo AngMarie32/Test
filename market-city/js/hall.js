@@ -182,6 +182,7 @@
     stops: () => [['visit', 'hall'], ['visit', 'alerts'], ['in', 'alerts'], ...[...defs].filter(d => Village.houses.has(d.id)).sort((a, b) => (books.get(b.id).last || 0) - (books.get(a.id).last || 0)).slice(0, 6).map(d => ['visit', 's:' + d.id])],
     caption(id) { if (App.rooms.has(id)) return App.rooms.caption(); if (id === 'hall') { const t = totals(); return [hallName(), 'info', sample ? 'Sample strategies' : '', `${t.open} of ${defs.length} in a trade. Today ${usd(t.today)}, net ${usd(t.s.net || 0)}.`]; } const d = defs.find(x => x.id === id.slice(2)); if (!d) return ['Strategy removed', 'none', '', '']; const b = books.get(d.id), n = numbers.get(d.id), [p, c] = side(b.pos); return [d.name, c, [b.market, d.platform].filter(Boolean).join(' · ') + (sample ? ' · Sample' : ''), `${p}. Today ${usd(n.today)}, net ${usd(n.net || 0)} over ${n.n || 0} trades.`]; }
   });
+  App.books = () => defs.map(d => ({ id: d.id, name: d.name, market: books.get(d.id).market || d.market || '', trades: books.get(d.id).trades, sample })); // for the research room, reading only
   App.pull = () => link.mode === 'on' && link.at < Date.now() - 4000 ? pull() : null;
   after.theme(); samples(); if (window.claude && claude.use) tellAlerts(src.find(s => s.id === 'fa')); connect(); App.route();
 }

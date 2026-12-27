@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Market city</title>
-<meta name="claude:search" content="A 3D trading world with wizard, spy headquarters and modern city themes. Market districts vote risk-on or risk-off, each TradingView or NinjaTrader strategy from Trade Pulse or a webhook gets its own house, and the Great Hall shows every strategy, position and profit in one dashboard. A separate alerts building has a room each for stock, option, futures, forex and perp alerts, plus a dated archive. Also has rule backtests, imported trades, live prices, sounds and a hands-off camera tour. A trading dashboard drawn as a night city.">
+<meta name="claude:search" content="A 3D trading world with wizard, spy headquarters and modern city themes. Nine market departments, instrument pages for futures, forex, gold, stocks and crypto, and daily briefings explain the market. Each TradingView or NinjaTrader strategy from Trade Pulse or a webhook gets its own house, and the Great Hall shows every strategy, position and profit in one dashboard. A separate alerts building has a room each for stock, option, futures, forex and perp alerts, plus a dated archive. Also has option maths, strategy research, live prices, sounds and a camera tour.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quattrocento+Sans:wght@400;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -19,16 +19,12 @@
   <button id="source" type="button">Sample data</button>
 </header>
 
-<section id="room" hidden aria-live="polite">
-  <div class="roomhead"><h2><span id="roomname"></span> <small id="roomplace"></small></h2><strong id="roomsig"></strong></div>
-  <p id="roomval"></p>
-  <p id="roomrule"></p>
-  <p class="liveline"><span id="roomlive"></span> <button type="button" id="roomconnect" hidden></button></p>
-  <div class="row">
-    <button id="prev" type="button">Previous</button>
-    <button id="next" type="button">Next</button>
-    <button id="back" type="button" class="main">Back to city</button>
-  </div>
+<section id="room" hidden aria-labelledby="roomname">
+  <div class="sheethead"><h2 id="roomname" tabindex="-1"></h2><div class="steps3"><button id="prev" type="button" aria-label="Previous room">‹</button><button id="next" type="button" aria-label="Next room">›</button><button id="back" type="button" class="main">Back to city</button></div></div>
+  <div class="roomline"><small id="roomplace"></small> <span id="roomval"></span> <strong id="roomsig"></strong></div>
+  <p class="roomline"><span id="roomlive"></span> <button type="button" id="roomconnect" hidden></button> <span id="roomload" class="soft" role="status" hidden></span></p>
+  <div id="desktabs" role="group" aria-label="Views in this room"></div>
+  <div id="deskbody"></div>
 </section>
 
 <section id="hall" hidden aria-labelledby="halltitle">
@@ -75,6 +71,15 @@
 <script src="js/ninja.js"></script>
 <script src="js/sources.js"></script>
 <script src="js/alerts.js"></script>
+<script src="js/quant/calendar.js"></script>
+<script src="js/quant/math.js"></script>
+<script src="js/quant/instruments.js"></script>
+<script src="js/quant/feed.js"></script>
+<script src="js/quant/registry.js"></script>
+<script src="js/quant/departments.js"></script>
+<script src="js/quant/engine.js"></script>
+<script src="js/quant/research.js"></script>
+<script src="js/quant/briefing.js"></script>
 <script src="js/assets.js"></script>
 <script src="js/ground.js"></script>
 <script src="js/world.js"></script>
@@ -86,6 +91,8 @@
 <script src="js/office.js"></script>
 <script src="js/village.js"></script>
 <script src="js/app.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/desk.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/hall.js"></script>
 </body>
